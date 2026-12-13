@@ -1,0 +1,675 @@
+[SIM] Compiling RTL and TB sources with QuestaSim vlog...
+QuestaSim-64 vlog 2021.2_1 Compiler 2021.05 May 15 2021
+Start time: 18:26:09 on Dec 04,2026
+vlog -work sim/work "+incdir+rtl/defines" "+incdir+rtl/core" rtl/core/alu.v rtl/core/be_gen.v rtl/core/booth_multiplier_32b.v rtl/core/branch_comparator.v rtl/core/core_top.v rtl/core/csr.v rtl/core/forwarding_unit.v rtl/core/hazard_unit.v rtl/core/imm_gen.v rtl/core/instruction_decoder.v rtl/core/load_align.v rtl/core/pipe_reg_ex_mem.v rtl/core/pipe_reg_if_id.v rtl/core/register_file.v rtl/core/rvc_decompressor.v rtl/core/simd_mac_unit.v rtl/core/stage_id_ex.v rtl/core/stage_if.v rtl/core/stage_mem_wb.v rtl/core/st_align.v rtl/core/sync_2ff.v rtl/bus/apb_bridge.v rtl/memory/sky130_sram_2kbyte_1rw1r_32x512_8.v tb/tb_ai_benchmark.v tb/tb_bubble_sort.v tb/tb_gls_100MHz.v tb/tb_gls_ai_benchmark.v tb/tb_isa_compliance.v tb/tb_phase2_math_ai.v tb/tb_phase3_hazards.v tb/tb_phase5_datapath_p0.v tb/tb_phase6_control_traps.v tb/tb_rvc_decompressor.v tb/tb_rvc_pipeline.v 
+-- Compiling module alu
+-- Compiling module be_gen
+-- Compiling module booth_multiplier_32b
+-- Compiling module branch_comparator
+-- Compiling module riscv_core_top
+-- Compiling module CSR_Unit
+-- Compiling module forwarding_unit
+-- Compiling module hazard_unit
+-- Compiling module imm_gen
+-- Compiling module instruction_decoder
+-- Compiling module load_align
+-- Compiling module pipe_reg_ex_mem
+-- Compiling module pipe_reg_if_id
+-- Compiling module register_file
+-- Compiling module rvc_decompressor
+-- Compiling module simd_mac_unit
+-- Compiling module stage_id_ex
+-- Compiling module stage_if
+-- Compiling module stage_mem_wb
+-- Compiling module st_align
+-- Compiling module sync_2ff
+-- Compiling module apb_bridge
+-- Compiling module sky130_sram_2kbyte_1rw1r_32x512_8
+-- Compiling module tb_ai_benchmark
+-- Compiling module tb_bubble_sort
+-- Compiling module tb_gls_100MHz
+-- Compiling module tb_gls_ai_benchmark
+-- Compiling module tb_isa_compliance
+-- Compiling module tb_phase2_math_ai
+-- Compiling module tb_phase3_hazards
+-- Compiling module tb_phase5_datapath_p0
+-- Compiling module tb_phase6_control_traps
+-- Compiling module tb_rvc_decompressor
+-- Compiling module tb_rvc_pipeline
+
+Top level modules:
+	tb_ai_benchmark
+	tb_bubble_sort
+	tb_gls_100MHz
+	tb_gls_ai_benchmark
+	tb_isa_compliance
+	tb_phase2_math_ai
+	tb_phase3_hazards
+	tb_phase5_datapath_p0
+	tb_phase6_control_traps
+	tb_rvc_decompressor
+	tb_rvc_pipeline
+End time: 18:26:09 on Dec 04,2026, Elapsed time: 0:00:00
+Errors: 0, Warnings: 0
+[SIM] Running Full Regression Suite (9 Testbenches)...
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" "+HEX_FILE=firmware/memfile.hex" tb_bubble_sort 
+# Start time: 18:26:11 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_bubble_sort(fast)
+# run -all
+# ========================================
+#    BAT DAU MO PHONG BUBBLE SORT CORE    
+# ========================================
+# [TB] Phat hien my_array tai word index mem[44] (byte addr 0x0b0)
+#  -> Swap lan 1: [15, 15, 77, 8, 23, 57, 86, 11, 43, 64]
+#  -> Swap lan 2: [15, 42, 77, 8, 23, 57, 86, 11, 43, 64]
+#  -> Swap lan 3: [15, 42, 8, 8, 23, 57, 86, 11, 43, 64]
+#  -> Swap lan 4: [15, 42, 8, 77, 23, 57, 86, 11, 43, 64]
+#  -> Swap lan 5: [15, 42, 8, 23, 23, 57, 86, 11, 43, 64]
+#  -> Swap lan 6: [15, 42, 8, 23, 77, 57, 86, 11, 43, 64]
+#  -> Swap lan 7: [15, 42, 8, 23, 57, 57, 86, 11, 43, 64]
+#  -> Swap lan 8: [15, 42, 8, 23, 57, 77, 86, 11, 43, 64]
+#  -> Swap lan 9: [15, 42, 8, 23, 57, 77, 11, 11, 43, 64]
+#  -> Swap lan 10: [15, 42, 8, 23, 57, 77, 11, 86, 43, 64]
+#  -> Swap lan 11: [15, 42, 8, 23, 57, 77, 11, 43, 43, 64]
+#  -> Swap lan 12: [15, 42, 8, 23, 57, 77, 11, 43, 86, 64]
+#  -> Swap lan 13: [15, 42, 8, 23, 57, 77, 11, 43, 64, 64]
+#  -> Swap lan 14: [15, 42, 8, 23, 57, 77, 11, 43, 64, 86]
+#  -> Swap lan 15: [15, 42, 8, 23, 57, 77, 11, 43, 64, 86]
+#  -> Swap lan 16: [15, 8, 8, 23, 57, 77, 11, 43, 64, 86]
+#  -> Swap lan 17: [15, 8, 42, 23, 57, 77, 11, 43, 64, 86]
+#  -> Swap lan 18: [15, 8, 23, 23, 57, 77, 11, 43, 64, 86]
+#  -> Swap lan 19: [15, 8, 23, 42, 57, 77, 11, 43, 64, 86]
+#  -> Swap lan 20: [15, 8, 23, 42, 57, 11, 11, 43, 64, 86]
+#  -> Swap lan 21: [15, 8, 23, 42, 57, 11, 77, 43, 64, 86]
+#  -> Swap lan 22: [15, 8, 23, 42, 57, 11, 43, 43, 64, 86]
+#  -> Swap lan 23: [15, 8, 23, 42, 57, 11, 43, 77, 64, 86]
+#  -> Swap lan 24: [15, 8, 23, 42, 57, 11, 43, 64, 64, 86]
+#  -> Swap lan 25: [15, 8, 23, 42, 57, 11, 43, 64, 77, 86]
+#  -> Swap lan 26: [15, 8, 23, 42, 57, 11, 43, 64, 77, 86]
+#  -> Swap lan 27: [8, 8, 23, 42, 57, 11, 43, 64, 77, 86]
+#  -> Swap lan 28: [8, 15, 23, 42, 57, 11, 43, 64, 77, 86]
+#  -> Swap lan 29: [8, 15, 23, 42, 11, 11, 43, 64, 77, 86]
+#  -> Swap lan 30: [8, 15, 23, 42, 11, 57, 43, 64, 77, 86]
+#  -> Swap lan 31: [8, 15, 23, 42, 11, 43, 43, 64, 77, 86]
+#  -> Swap lan 32: [8, 15, 23, 42, 11, 43, 57, 64, 77, 86]
+#  -> Swap lan 33: [8, 15, 23, 42, 11, 43, 57, 64, 77, 86]
+#  -> Swap lan 34: [8, 15, 23, 11, 11, 43, 57, 64, 77, 86]
+#  -> Swap lan 35: [8, 15, 23, 11, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 36: [8, 15, 23, 11, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 37: [8, 15, 11, 11, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 38: [8, 15, 11, 23, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 39: [8, 15, 11, 23, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 40: [8, 11, 11, 23, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 41: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 42: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 43: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
+#  -> Swap lan 44: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
+#  -> Ket qua cuoi cung: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
+# [TEST PASSED] Bubble Sort thanh cong, mang duoc sap xep hoan hao!
+# 
+# ========================================
+#     PHAT HIEN CHUONG TRINH HOAN TAT     
+# -> Core da dung tai infinity_loop (PC = 0x32)
+# ========================================
+#         PERFORMANCE REPORT              
+# ========================================
+#  1. Total Clock Cycles     : 472
+#  2. Total Instructions     : 344
+#  3. Total Branch Taken     : 72
+#  4. Branch Mispredictions  : 38
+# ----------------------------------------
+#  -> CPI (Cycles/Instr)     : 1.372
+#  -> IPC (Instr/Cycle)      : 0.729
+# ========================================
+# 
+# ** Note: $finish    : tb/tb_bubble_sort.v(188)
+#    Time: 4735 ns  Iteration: 1  Instance: /tb_bubble_sort
+# End time: 18:26:11 on Dec 04,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_phase2_math_ai 
+# Start time: 18:26:13 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_phase2_math_ai(fast)
+# run -all
+# ================================================================================
+#    STARTING PHASE 2 MATH & AI ACCELERATION VERIFICATION                         
+# ================================================================================
+# 
+# --- [PART 1] 1-CYCLE 32x32 MULTIPLIER UNIT TESTS ---
+# [PASS] MUL_POS_POS: A=10, B=20 -> Product=200 (64-bit: 0x00000000000000c8)
+# [PASS] MUL_POS_NEG: A=15, B=-4 -> Product=-60 (64-bit: 0xffffffffffffffc4)
+# [PASS] MUL_NEG_NEG: A=-12, B=-11 -> Product=132 (64-bit: 0x0000000000000084)
+# [PASS] MUL_ZERO: A=0, B=305419896 -> Product=0 (64-bit: 0x0000000000000000)
+# [PASS] MULHU_MAX_UNS: A=-1, B=-1 -> Product=-8589934591 (64-bit: 0xfffffffe00000001)
+# [PASS] MULH_NEG1_NEG1: A=-1, B=-1 -> Product=1 (64-bit: 0x0000000000000001)
+# [PASS] MULHSU_NEG1_POS2: A=-1, B=2 -> Product=-2 (64-bit: 0xfffffffffffffffe)
+# [PASS] MULH_MIN_NEG1: A=-2147483648, B=-1 -> Product=2147483648 (64-bit: 0x0000000080000000)
+# 
+# --- [PART 2] PACKED SIMD 4x INT8 DOT-PRODUCT (smdot.i8) TESTS ---
+# [PASS] SIMD_BASIC_POS: [1, 2, 3, 4] . [5, 6, 7, 8] = 70
+# [PASS] SIMD_MIXED_SIGNS: [10, -5, 20, -10] . [-2, 4, 3, -1] = 30
+# [PASS] SIMD_MAX_POS: [127, 127, 127, 127] . [127, 127, 127, 127] = 64516
+# [PASS] SIMD_MAX_NEG: [-128, -128, -128, -128] . [-128, -128, -128, -128] = 65536
+# [PASS] SIMD_EXTREME_MIX: [127, 127, 127, 127] . [-128, -128, -128, -128] = -65024
+# 
+# --- [PART 3] 100 RANDOMIZED VECTOR STRESS TESTS ---
+# [PASS] MD_RANDOM_STRESS: [36, 53, 21, 18] . [-127, 94, -119, -64] = -3241
+# [PASS] MD_RANDOM_STRESS: [9, -42, -124, -124] . [99, 86, -16, -79] = 9059
+# [PASS] MD_RANDOM_STRESS: [13, 123, -71, 6] . [-115, -103, -33, 70] = -11401
+# [PASS] MD_RANDOM_STRESS: [101, -124, -62, -78] . [18, 82, 55, -119] = -2478
+# [PASS] MD_RANDOM_STRESS: [1, -29, -13, 0] . [13, -51, -41, 6] = 2025
+# [PASS] MD_RANDOM_STRESS: [118, -15, 35, 59] . [61, -51, -115, 30] = 5708
+# [PASS] MD_RANDOM_STRESS: [-19, 87, -44, 118] . [-116, -9, 45, 70] = 7701
+# [PASS] MD_RANDOM_STRESS: [-7, -23, -3, 124] . [-58, 36, 55, -29] = -4183
+# [PASS] MD_RANDOM_STRESS: [-59, -124, -9, -30] . [-86, -46, 19, -43] = 11897
+# [PASS] MD_RANDOM_STRESS: [-27, -9, -81, 114] . [119, 114, -46, -69] = -8379
+# [PASS] MD_RANDOM_STRESS: [18, -42, 50, -119] . [-113, -37, -20, 71] = -9929
+# [PASS] MD_RANDOM_STRESS: [-14, 105, 48, 121] . [-50, -106, 118, -25] = -7791
+# [PASS] MD_RANDOM_STRESS: [-24, 122, 0, -12] . [-59, 78, -54, -30] = 11292
+# [PASS] MD_RANDOM_STRESS: [92, 73, 88, 46] . [-67, 40, -114, -34] = -14840
+# [PASS] MD_RANDOM_STRESS: [45, 88, -85, -106] . [101, 38, -89, -78] = 23722
+# [PASS] MD_RANDOM_STRESS: [99, 98, -17, -79] . [10, -121, 115, 5] = -13218
+# [PASS] MD_RANDOM_STRESS: [-128, 34, 59, -64] . [32, 33, 100, 16] = 1902
+# [PASS] MD_RANDOM_STRESS: [-86, 69, 120, 85] . [-99, -52, -52, -50] = -5564
+# [PASS] MD_RANDOM_STRESS: [-106, 62, 32, -53] . [19, -72, -125, -119] = -4171
+# [PASS] MD_RANDOM_STRESS: [13, 56, -68, -122] . [83, -42, -89, -87] = 15393
+# [PASS] MD_RANDOM_STRESS: [107, -35, -97, 53] . [-43, 42, -90, -22] = 1493
+# [PASS] MD_RANDOM_STRESS: [2, 74, 23, -127] . [-82, 62, 86, -41] = 11609
+# [PASS] MD_RANDOM_STRESS: [29, -23, -1, 14] . [-49, 114, -59, -25] = -4334
+# [PASS] MD_RANDOM_STRESS: [35, 73, -124, 17] . [10, 101, 9, 5] = 6692
+# [PASS] MD_RANDOM_STRESS: [-54, 10, 115, -27] . [60, 76, 49, -98] = 5801
+# [PASS] MD_RANDOM_STRESS: [-14, -67, 104, 121] . [-118, 97, 46, 69] = 8286
+# [PASS] MD_RANDOM_STRESS: [65, -77, -60, 32] . [-40, 52, 75, -20] = -11744
+# [PASS] MD_RANDOM_STRESS: [120, -13, 32, 60] . [-119, 18, -118, -60] = -21890
+# [PASS] MD_RANDOM_STRESS: [-21, 13, -59, 117] . [-74, 101, 2, 91] = 13396
+# [PASS] MD_RANDOM_STRESS: [-58, -7, 75, 99] . [-82, 19, 21, 87] = 14811
+# [PASS] MD_RANDOM_STRESS: [-68, 2, 117, -34] . [42, -35, 15, 21] = -1885
+# [PASS] MD_RANDOM_STRESS: [11, -102, -41, -123] . [113, -66, -105, -72] = 21136
+# [PASS] MD_RANDOM_STRESS: [-123, 65, -14, 66] . [79, 85, -14, 39] = -1422
+# [PASS] MD_RANDOM_STRESS: [59, 96, -52, -99] . [58, 51, 6, 29] = 5135
+# [PASS] MD_RANDOM_STRESS: [126, 50, 35, -65] . [21, 75, -86, 10] = 2736
+# [PASS] MD_RANDOM_STRESS: [-15, -101, -39, 120] . [-39, 75, -100, 108] = 9870
+# [PASS] MD_RANDOM_STRESS: [98, 7, 35, 49] . [76, -5, 53, 38] = 11130
+# [PASS] MD_RANDOM_STRESS: [-97, 85, -95, 79] . [-113, -95, -71, 71] = 15240
+# [PASS] MD_RANDOM_STRESS: [-8, -87, 109, 124] . [-73, 96, -51, -37] = -17915
+# [PASS] MD_RANDOM_STRESS: [-97, 86, -60, -49] . [92, -108, 125, -82] = -21694
+# [PASS] MD_RANDOM_STRESS: [91, -64, -53, -83] . [-119, 55, -34, 68] = -18191
+# [PASS] MD_RANDOM_STRESS: [73, 50, -82, -92] . [-48, 62, 35, -24] = -1066
+# [PASS] MD_RANDOM_STRESS: [-41, -64, -2, -21] . [81, -4, -57, -88] = -1103
+# [PASS] MD_RANDOM_STRESS: [-106, 47, 33, 75] . [12, 127, 29, 6] = 6104
+# [PASS] MD_RANDOM_STRESS: [-62, -50, 44, -31] . [-56, -19, 87, 100] = 5150
+# [PASS] MD_RANDOM_STRESS: [119, 90, -126, -69] . [61, -19, -14, 30] = 5243
+# [PASS] MD_RANDOM_STRESS: [18, -37, 12, 9] . [126, 0, 5, -65] = 1743
+# [PASS] MD_RANDOM_STRESS: [109, -127, -27, 54] . [57, -25, -39, 28] = 11953
+# [PASS] MD_RANDOM_STRESS: [31, -113, -46, 15] . [-45, -10, -21, -23] = 356
+# [PASS] MD_RANDOM_STRESS: [-123, 47, -39, 66] . [120, -120, 20, -68] = -25668
+# [PASS] MD_RANDOM_STRESS: [91, 89, -38, 45] . [73, 75, -117, 36] = 19384
+# [PASS] MD_RANDOM_STRESS: [63, -82, -14, -97] . [42, -81, 12, 21] = 7083
+# [PASS] MD_RANDOM_STRESS: [88, 99, 21, 44] . [-122, 56, 63, -61] = -6553
+# [PASS] MD_RANDOM_STRESS: [-114, 12, 26, -57] . [-100, -14, 47, -50] = 15304
+# [PASS] MD_RANDOM_STRESS: [-6, -103, 53, 125] . [38, -68, 125, -109] = -224
+# [PASS] MD_RANDOM_STRESS: [115, 23, -106, 57] . [-93, -76, -117, -47] = -2720
+# [PASS] MD_RANDOM_STRESS: [47, -88, -103, -105] . [-77, -110, -46, -39] = 14894
+# [PASS] MD_RANDOM_STRESS: [95, 86, -40, -81] . [68, 13, 41, 34] = 3184
+# [PASS] MD_RANDOM_STRESS: [-9, -3, -8, 123] . [-53, 54, -101, -27] = -2198
+# [PASS] MD_RANDOM_STRESS: [-26, 26, 9, -13] . [90, -37, 40, 45] = -3527
+# [PASS] MD_RANDOM_STRESS: [41, -63, -49, 20] . [-19, -30, -126, -10] = 7085
+# [PASS] MD_RANDOM_STRESS: [-38, 108, 83, -19] . [101, -74, -97, -78] = -18399
+# [PASS] MD_RANDOM_STRESS: [-75, -30, -118, -38] . [-33, -108, -66, -17] = 14149
+# [PASS] MD_RANDOM_STRESS: [121, 25, -15, 60] . [68, -1, 49, 34] = 9508
+# [PASS] MD_RANDOM_STRESS: [-48, 12, 116, -24] . [42, 11, 9, 21] = -1344
+# [PASS] MD_RANDOM_STRESS: [-85, -83, -10, 85] . [14, -49, 111, 7] = 2362
+# [PASS] MD_RANDOM_STRESS: [-36, -83, 93, 110] . [-102, -68, 94, -51] = 12448
+# [PASS] MD_RANDOM_STRESS: [-3, 114, -33, -2] . [-61, 2, -15, -31] = 968
+# [PASS] MD_RANDOM_STRESS: [86, -19, 14, 43] . [78, -23, 121, 39] = 10516
+# [PASS] MD_RANDOM_STRESS: [103, 118, -39, -77] . [10, 52, 49, -123] = 14726
+# [PASS] MD_RANDOM_STRESS: [-74, -71, 111, 91] . [56, -118, 14, -100] = -3312
+# [PASS] MD_RANDOM_STRESS: [121, -121, -47, 60] . [-72, -60, 43, -36] = -5633
+# [PASS] MD_RANDOM_STRESS: [-108, -65, 116, 74] . [-109, 93, -58, 73] = 4401
+# [PASS] MD_RANDOM_STRESS: [4, 44, 63, -126] . [89, -54, -73, -84] = 3965
+# [PASS] MD_RANDOM_STRESS: [-37, 105, -53, 109] . [77, -34, -4, -90] = -16017
+# [PASS] MD_RANDOM_STRESS: [-39, -73, -80, 108] . [109, 38, -92, -74] = -7657
+# [PASS] MD_RANDOM_STRESS: [118, -30, 69, -69] . [-54, 73, 59, 101] = -11460
+# [PASS] MD_RANDOM_STRESS: [-74, 45, 23, 91] . [-107, 113, -109, 74] = 17230
+# [PASS] MD_RANDOM_STRESS: [70, 26, 7, -93] . [4, -101, 116, 2] = -1720
+# [PASS] MD_RANDOM_STRESS: [-9, 97, -46, 123] . [105, 7, -104, 52] = 10914
+# [PASS] MD_RANDOM_STRESS: [-76, -70, 110, -38] . [-120, -115, 1, 68] = 14696
+# [PASS] MD_RANDOM_STRESS: [40, -39, 124, 20] . [45, 4, -112, -106] = -14364
+# [PASS] MD_RANDOM_STRESS: [-57, 48, -59, -29] . [46, -100, 92, -105] = -9805
+# [PASS] MD_RANDOM_STRESS: [8, -28, 119, -124] . [28, 69, 65, 14] = 4291
+# [PASS] MD_RANDOM_STRESS: [-3, -90, -89, -2] . [41, 7, -98, 20] = 7929
+# [PASS] MD_RANDOM_STRESS: [28, -112, 55, -114] . [-122, 103, 53, 67] = -19675
+# [PASS] MD_RANDOM_STRESS: [-38, 8, 52, -19] . [61, -58, -73, -98] = -4716
+# [PASS] MD_RANDOM_STRESS: [102, -89, 78, 51] . [112, -60, 85, -72] = 19722
+# [PASS] MD_RANDOM_STRESS: [115, 4, -11, -71] . [-70, -103, 113, 93] = -16308
+# [PASS] MD_RANDOM_STRESS: [94, -77, 58, 47] . [-6, 121, 71, 125] = 112
+# [PASS] MD_RANDOM_STRESS: [-43, 5, -114, 106] . [26, -10, 36, -115] = -17462
+# [PASS] MD_RANDOM_STRESS: [-71, 0, -16, -36] . [55, 97, -121, 27] = -2941
+# [PASS] MD_RANDOM_STRESS: [-106, 55, 39, 75] . [-64, 33, 57, 96] = 18022
+# [PASS] MD_RANDOM_STRESS: [38, -97, 37, 19] . [-74, 26, 70, -37] = -3447
+# [PASS] MD_RANDOM_STRESS: [125, -125, -103, 62] . [-36, 15, 95, 110] = -9340
+# [PASS] MD_RANDOM_STRESS: [-122, 87, 97, 67] . [120, -1, 3, 60] = -10416
+# [PASS] MD_RANDOM_STRESS: [126, -101, 90, 63] . [-37, -128, -115, -19] = -3281
+# [PASS] MD_RANDOM_STRESS: [-49, -74, -61, -25] . [121, 43, -19, 60] = -9452
+# [PASS] MD_RANDOM_STRESS: [-6, -28, 40, -3] . [97, -18, -68, -80] = -2558
+# [PASS] MD_RANDOM_STRESS: [23, 9, -108, 11] . [-95, 120, -11, -48] = -445
+# 
+# --- [PART 4] IN-CORE PIPELINE INTEGRATION VERIFICATION ---
+# ================================================================================
+#    PHASE 2 VERIFICATION SUMMARY                                                 
+# ================================================================================
+#  Total Tests Executed : 113
+#  Total Errors Found   : 0
+#  RESULT: ALL PHASE 2 TESTS PASSED PERFECTLY! [100% SUCCESS]
+# ================================================================================
+# 
+# ** Note: $finish    : tb/tb_phase2_math_ai.v(251)
+#    Time: 1160 ns  Iteration: 0  Instance: /tb_phase2_math_ai
+# End time: 18:26:13 on Dec 04,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_phase3_hazards 
+# Start time: 18:26:15 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_phase3_hazards(fast)
+# run -all
+# ================================================================================
+#    PHASE 3: PIPELINE HAZARDS & FORWARDING VERIFICATION SUITE                    
+# ================================================================================
+# --------------------------------------------------------------------------------
+#  VERIFYING RESULTS:
+# --------------------------------------------------------------------------------
+#  [PASS] Test 1: EX-to-EX: x1 = 10 | x1 = 0x0000000a (10)
+#  [PASS] Test 2: EX-to-EX: x2 = x1 + 5 = 15 | x2 = 0x0000000f (15)
+#  [PASS] Test 3: EX-to-EX: x3 = x2 + 20 = 35 | x3 = 0x00000023 (35)
+#  [PASS] Test 4: MEM-to-EX: x4 = 100 | x4 = 0x00000064 (100)
+#  [PASS] Test 5: MEM-to-EX: x5 = x4 + 50 = 150 | x5 = 0x00000096 (150)
+#  [PASS] Test 6: Load: x6 = Mem[0x80] | x6 = 0x12345678 (305419896)
+#  [PASS] Test 7: Load-to-Use Stall: x7 = x6 + 1 | x7 = 0x12345679 (305419897)
+#  [PASS] Test 8: Independent Load: x8 = Mem[0x84] | x8 = 0xaabbccdd (-1430532899)
+#  [PASS] Test 9: Independent Exec: x9 = 42 | x9 = 0x0000002a (42)
+#  [PASS] Test 10: Store Data: x10 = 99 | x10 = 0x00000063 (99)
+#  [PASS] Test 11: Data Forwarding: Mem[0x88] == 99 | Mem[34] = 0x00000063 (99)
+#  [PASS] Test 12: Store-then-Load: x11 == 99 | x11 = 0x00000063 (99)
+#  [PASS] Test 13: ip Wrong Path: x14 must remain 0 | x14 = 0x00000000 (0)
+#  [PASS] Test 14: Branch Target: x15 == 77 | x15 = 0x0000004d (77)
+#  [PASS] Test 15: ier 1-cycle: x16 = 10 * 15 = 150 | x16 = 0x00000096 (150)
+#  [PASS] Test 16: r EX-to-EX: x17 = 150 + 10 = 160 | x17 = 0x000000a0 (160)
+# ================================================================================
+#  TEST SUMMARY: Total Tests: 16 | Errors: 0
+# ================================================================================
+#  >>> [SUCCESS] ALL PHASE 3 HAZARD & FORWARDING TESTS PASSED 100%! <<<
+# 
+# ** Note: $finish    : tb/tb_phase3_hazards.v(300)
+#    Time: 415 ns  Iteration: 1  Instance: /tb_phase3_hazards
+# End time: 18:26:15 on Dec 04,2026, Elapsed time: 0:00:00
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_rvc_decompressor 
+# Start time: 18:26:17 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_rvc_decompressor(fast)
+# run -all
+# ================================================================================
+#    RUNNING RVC DECOMPRESSOR COMPREHENSIVE UNIT TESTBENCH                        
+# ================================================================================
+# [PASS] Test  1: l-Zeros Reserved | C: 0x0000 -> RV32I: 0x00000013
+# [PASS] Test  2: .addi4spn a0, 16 | C: 0x0808 -> RV32I: 0x01010513
+# [PASS] Test  3: c.addi4spn a0, 4 | C: 0x0048 -> RV32I: 0x00410513
+# [PASS] Test  4:   c.lw a0, 4(a1) | C: 0x41c8 -> RV32I: 0x0045a503
+# [PASS] Test  5:   c.sw a0, 4(a1) | C: 0xc1c8 -> RV32I: 0x00a5a223
+# [PASS] Test  6:            c.nop | C: 0x0001 -> RV32I: 0x00000013
+# [PASS] Test  7:     c.addi a0, 5 | C: 0x0515 -> RV32I: 0x00550513
+# [PASS] Test  8:    c.addi a0, -5 | C: 0x156d -> RV32I: 0xffb50513
+# [PASS] Test  9:      c.li a0, 12 | C: 0x4531 -> RV32I: 0x00c00513
+# [PASS] Test 10:   c.lui a0, 0x10 | C: 0x6541 -> RV32I: 0x00010537
+# [PASS] Test 11:    c.addi16sp 32 | C: 0x6105 -> RV32I: 0x02010113
+# [PASS] Test 12:   c.addi16sp -32 | C: 0x713d -> RV32I: 0xfe010113
+# [PASS] Test 13:     c.srli a0, 3 | C: 0x810d -> RV32I: 0x00355513
+# [PASS] Test 14:     c.srai a0, 3 | C: 0x850d -> RV32I: 0x40355513
+# [PASS] Test 15:     c.andi a0, 7 | C: 0x891d -> RV32I: 0x00757513
+# [PASS] Test 16:     c.sub a0, a1 | C: 0x8d0d -> RV32I: 0x40b50533
+# [PASS] Test 17:     c.xor a0, a1 | C: 0x8d2d -> RV32I: 0x00b54533
+# [PASS] Test 18:      c.or a0, a1 | C: 0x8d4d -> RV32I: 0x00b56533
+# [PASS] Test 19:     c.and a0, a1 | C: 0x8d6d -> RV32I: 0x00b57533
+# [PASS] Test 20:           c.j 16 | C: 0xa801 -> RV32I: 0x0100006f
+# [PASS] Test 21:         c.jal 16 | C: 0x2801 -> RV32I: 0x010000ef
+# [PASS] Test 22:    c.beqz a0, 16 | C: 0xc901 -> RV32I: 0x00050863
+# [PASS] Test 23:    c.bnez a0, 16 | C: 0xe901 -> RV32I: 0x00051863
+# [PASS] Test 24:     c.slli a0, 4 | C: 0x0512 -> RV32I: 0x00451513
+# [PASS] Test 25: .lwsp a0, 16(sp) | C: 0x4542 -> RV32I: 0x01012503
+# [PASS] Test 26: .swsp a0, 16(sp) | C: 0xc82a -> RV32I: 0x00a12823
+# [PASS] Test 27:          c.jr a0 | C: 0x8502 -> RV32I: 0x00050067
+# [PASS] Test 28:        c.jalr a0 | C: 0x9502 -> RV32I: 0x000500e7
+# [PASS] Test 29:      c.mv a0, a1 | C: 0x852e -> RV32I: 0x00b00533
+# [PASS] Test 30:     c.add a0, a1 | C: 0x952e -> RV32I: 0x00b50533
+# [PASS] Test 31:         c.ebreak | C: 0x9002 -> RV32I: 0x00100073
+# ================================================================================
+#    TEST RESULTS: Total = 31 | Passed = 31 | Failed = 0
+# ================================================================================
+# >>> [SUCCESS] 100% RV32C INSTRUCTION DECOMPRESSION TESTS PASSED! <<<
+# ** Note: $finish    : tb/tb_rvc_decompressor.v(179)
+#    Time: 155 ns  Iteration: 0  Instance: /tb_rvc_decompressor
+# End time: 18:26:18 on Dec 04,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_rvc_pipeline 
+# Start time: 18:26:19 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_rvc_pipeline(fast)
+# run -all
+# ================================================================================
+#    PHASE 4: RV32C COMPRESSED INSTRUCTIONS END-TO-END PIPELINE VERIFICATION      
+# ================================================================================
+# --------------------------------------------------------------------------------
+#  VERIFYING RV32C PIPELINE RESULTS:
+# --------------------------------------------------------------------------------
+#  [PASS] Test  1: v: x11 (a1) = 17 | x11 = 0x00000011 (17)
+#  [PASS] Test  2: = 17 + 100 = 117 | x12 = 0x00000075 (117)
+#  [PASS] Test  3: < 2) + 117 = 185 | x10 = 0x000000b9 (185)
+#  [PASS] Test  4: skipped: x14 = 0 | x14 = 0x00000000 (0)
+#  [PASS] Test  5: target: x13 = 15 | x13 = 0x0000000f (15)
+#  [PASS] Test  6:  185 * 15 = 2775 | x15 = 0x00000ad7 (2775)
+# ================================================================================
+#   RVC PIPELINE TEST SUMMARY: Total: 6 | Passed: 6 | Errors: 0
+# ================================================================================
+#  >>> [SUCCESS] 100% RV32C PIPELINE & UNALIGNED TESTS PASSED! <<< 
+# 
+# ** Note: $finish    : tb/tb_rvc_pipeline.v(180)
+#    Time: 315 ns  Iteration: 1  Instance: /tb_rvc_pipeline
+# End time: 18:26:20 on Dec 04,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_ai_benchmark 
+# Start time: 18:26:21 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_ai_benchmark(fast)
+# run -all
+# ================================================================================
+#    RUNNING END-TO-END AI ACCELERATION BENCHMARK (16-ELEMENT INT8 MAC)           
+# ================================================================================
+# [INFO] Expected 16-element INT8 Dot Product Result = 76
+# --------------------------------------------------------------------------------
+#  [BENCHMARK RESULTS]
+#  Computed Result stored at Memory[0xA0] = 76 (Expected: 76)
+#  Total Execution Cycles with smdot.i8   = 24 cycles
+#  Estimated Scalar RV32I/M Cycles        = ~320 cycles (16x MUL @ 17 cycles + loads/adds)
+#  Speedup Factor                         = 13.33x FASTER!
+# --------------------------------------------------------------------------------
+# [SUCCESS] AI INT8 DOT PRODUCT BENCHMARK VERIFIED 100% CORRECT!
+# 
+# ** Note: $finish    : tb/tb_ai_benchmark.v(193)
+#    Time: 305 ns  Iteration: 0  Instance: /tb_ai_benchmark
+# End time: 18:26:22 on Dec 04,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_phase5_datapath_p0 
+# Start time: 18:26:23 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_phase5_datapath_p0(fast)
+# run -all
+# ================================================================================
+#    PHASE 5: DATAPATH, FORWARDING & MULTIPLIER P0 BUG VERIFICATION SUITE         
+# ================================================================================
+# --------------------------------------------------------------------------------
+#  VERIFYING RESULTS:
+# --------------------------------------------------------------------------------
+#  [PASS] Test 1: Part 1A: Setup x5 = 0x789 | x5 = 0x00000789 (1929)
+#  [PASS] Test 2: Part 1B: CSR Write P0-2 (mscratch updated) | mscratch = 0x00000555
+#  [PASS] Test 3: Part 1C: CSR Read P0-1 (x6 = mscratch read data) | x6 = 0x00000789 (1929)
+#  [PASS] Test 4: Part 1D: CSRRW Swap (x8 = old mscratch) | x8 = 0x00000789 (1929)
+#  [PASS] Test 5: Part 2A: Load Word (x12 = Mem[0x100]) | x12 = 0x0000000f (15)
+#  [PASS] Test 6: Load-to-Use -> MUL Interlock (x13 = 15 * 4 = 60) | x13 = 0x0000003c (60)
+#  [PASS] Test 7: Part 3A: JAL Link Address (x1 = PC+4 = 0x28) | x1 = 0x00000028 (40)
+#  [PASS] Test 8: t 3B: JAL Link FWD P0-4 (x14 = 0x28 + 10 = 0x32) | x14 = 0x00000032 (50)
+#  [PASS] Test 9: Part 4A: CSR Read (x15 = mscratch = 0x555) | x15 = 0x00000555 (1365)
+#  [PASS] Test 10: B: CSR Read Forwarding (x16 = 0x555 + 1 = 0x556) | x16 = 0x00000556 (1366)
+# ================================================================================
+#  TEST SUMMARY: Total Tests: 10 | Errors: 0
+# ================================================================================
+#  >>> [SUCCESS] ALL PHASE 5 DATAPATH & FORWARDING P0 TESTS PASSED 100%! <<< 
+# 
+# ** Note: $finish    : tb/tb_phase5_datapath_p0.v(254)
+#    Time: 620 ns  Iteration: 0  Instance: /tb_phase5_datapath_p0
+# End time: 18:26:24 on Dec 04,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_phase6_control_traps 
+# Start time: 18:26:25 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_phase6_control_traps(fast)
+# run -all
+# ================================================================================
+#    PHASE 6: CONTROL, TRAPS, INTERRUPTS & APB VERIFICATION SUITE                 
+# ================================================================================
+# --------------------------------------------------------------------------------
+#  VERIFYING RESULTS:
+# --------------------------------------------------------------------------------
+#  [PASS] Test 1: Part 1: mtval Write/Read (R-17) | x3 = 0x00000123 (291)
+#  [PASS] Test 2: Part 2A: DIV does NOT execute ADD (P0-7) | x5 = 0x00000000 (0)
+#  [PASS] Test 3: Part 3A: SW committed before interrupt taken (P0-5) | Mem[0x180] = 0x00000077
+#  [PASS] Test 4: Part 3B: ADDI x10 executed after MRET (P0-5) | x10 = 0x00000088 (136)
+#  [PASS] Test 5: Part 3C: ADDI x11 executed (P0-5) | x11 = 0x00000099 (153)
+#  [PASS] Test 6: Part 4: APB MMIO Store and Load with Wait States (P0-6) | x24 = 0x0000cafe (51966)
+#  [PASS] Test 7: Part 5: Total Trap Count (DIV, EBREAK, IRQ, OOB) | x31 = 0x00000004 (4)
+#  [PASS] Test 8: Part 6A: Last Trap mcause == EXC_LOAD_ACCESS_FAULT (R-12) | x28 = 0x00000005 (5)
+#  [PASS] Test 9: Part 6B: Last Trap mtval == Out-of-bounds Addr 0x800 (R-12) | x30 = 0x00000800 (2048)
+# ================================================================================
+#  TEST SUMMARY: Total Tests: 9 | Passed: 9 | Errors: 0
+# ================================================================================
+#  >>> [SUCCESS] ALL PHASE 6 CONTROL & TRAPS TESTS PASSED 100%! <<< 
+# 
+# ** Note: $finish    : tb/tb_phase6_control_traps.v(324)
+#    Time: 1125 ns  Iteration: 0  Instance: /tb_phase6_control_traps
+# End time: 18:26:26 on Dec 04,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+Reading pref.tcl
+
+# 2021.2_1
+
+# vsim -lib sim/work -c -do "run -all; quit" tb_isa_compliance 
+# Start time: 18:26:27 on Dec 04,2026
+# ** Note: (vsim-3812) Design is being optimized...
+# //  Questa Sim-64
+# //  Version 2021.2_1 linux_x86_64 May 15 2021
+# //
+# //  Copyright 1991-2021 Mentor Graphics Corporation
+# //  All Rights Reserved.
+# //
+# //  QuestaSim and its associated documentation contain trade
+# //  secrets and commercial or financial information that are the property of
+# //  Mentor Graphics Corporation and are privileged, confidential,
+# //  and exempt from disclosure under the Freedom of Information Act,
+# //  5 U.S.C. Section 552. Furthermore, this information
+# //  is prohibited from disclosure under the Trade Secrets Act,
+# //  18 U.S.C. Section 1905.
+# //
+# Loading work.tb_isa_compliance(fast)
+# run -all
+# ================================================================================
+#    PHASE 7: RV32I DIRECTED ISA COMPLIANCE VERIFICATION SUITE                    
+# ================================================================================
+# --------------------------------------------------------------------------------
+#  RUNNING VERIFICATION CHECKS:
+# --------------------------------------------------------------------------------
+#  [PASS] Test  1: LUI (Load Upper Immediate)       | x 1 = 0x12345000 (305418240)
+#  [PASS] Test  2: AUIPC (Add Upper Imm to PC)      | x 2 = 0x00001004 (4100)
+#  [PASS] Test  3: AND (x4 & x5 = 15 & 51)          | x 6 = 0x00000003 (3)
+#  [PASS] Test  4: ANDI (x4 & 5 = 15 & 5)           | x 7 = 0x00000005 (5)
+#  [PASS] Test  5: OR (x4 | x5 = 15 | 51)           | x 8 = 0x0000003f (63)
+#  [PASS] Test  6: ORI (x4 | 32 = 15 | 32)          | x 9 = 0x0000002f (47)
+#  [PASS] Test  7: XOR (x4 ^ x5 = 15 ^ 51)          | x10 = 0x0000003c (60)
+#  [PASS] Test  8: XORI (x4 ^ 85 = 15 ^ 85)         | x11 = 0x0000005a (90)
+#  [PASS] Test  9: SLLI (15 << 4)                   | x12 = 0x000000f0 (240)
+#  [PASS] Test 10: SLL (15 << 2)                    | x13 = 0x0000003c (60)
+#  [PASS] Test 11: SRLI (240 >> 2)                  | x14 = 0x0000003c (60)
+#  [PASS] Test 12: SRL (240 >> 2)                   | x15 = 0x0000003c (60)
+#  [PASS] Test 13: SRAI (-16 >>> 2 = -4)            | x17 = 0xfffffffc (-4)
+#  [PASS] Test 14: SRA (-16 >>> 2 = -4)             | x18 = 0xfffffffc (-4)
+#  [PASS] Test 15: SLT signed (-10 < 5)             | x19 = 0x00000001 (1)
+#  [PASS] Test 16: SLT signed (5 < -10)             | x20 = 0x00000000 (0)
+#  [PASS] Test 17: SLTI signed (-10 < 0)            | x21 = 0x00000001 (1)
+#  [PASS] Test 18: SLTI signed (5 < 0)              | x22 = 0x00000000 (0)
+#  [PASS] Test 19: SLTU unsigned (0xFFFFFFF6 < 5)   | x23 = 0x00000000 (0)
+#  [PASS] Test 20: SLTU unsigned (5 < 0xFFFFFFF6)   | x24 = 0x00000001 (1)
+#  [PASS] Test 21: SLTIU unsigned (5 < 10)          | x25 = 0x00000001 (1)
+#  [PASS] Test 22: SLTIU unsigned (0xFFFFFFF6 < 10) | x26 = 0x00000000 (0)
+#  [PASS] Test 23: BLTU unsigned branch taken       | x27 = 0x00000001 (1)
+#  [PASS] Test 24: BGEU unsigned branch taken       | x28 = 0x00000001 (1)
+#  [PASS] Test 25: SW/SB/SH composite word at 0x300 | mem[192] = 0xfedc55aa
+#  [PASS] Test 26: LBU byte 0 unsigned (0xAA)       | x29 = 0x000000aa (170)
+#  [PASS] Test 27: LB byte 0 signed (0xAA -> sign ext) | x30 = 0xffffffaa (-86)
+#  [PASS] Test 28: LB byte 1 signed (0x55)          | x31 = 0x00000055 (85)
+#  [PASS] Test 29: LHU halfword 1 unsigned (0xFEDC) | x 4 = 0x0000fedc (65244)
+#  [PASS] Test 30: LH halfword 1 signed (0xFEDC -> sign ext) | x 5 = 0xfffffedc (-292)
+#  [PASS] Test 31: LW word from 0x300               | x 3 = 0xfedc55aa (-19114582)
+# --------------------------------------------------------------------------------
+#  TEST RESULTS SUMMARY: 31 / 31 PASSED
+# --------------------------------------------------------------------------------
+# 
+#  >>> ALL 31 RV32I DIRECTED ISA COMPLIANCE TESTS PASSED (100%)! <<<
+# 
+# ** Note: $finish    : tb/tb_isa_compliance.v(232)
+#    Time: 675 ns  Iteration: 0  Instance: /tb_isa_compliance
+# End time: 18:26:28 on Dec 04,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+[SIM] ALL 9 REGRESSION TESTBENCHES COMPLETED SUCCESSFULLY!

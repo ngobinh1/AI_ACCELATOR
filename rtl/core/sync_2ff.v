@@ -15,8 +15,8 @@ module sync_2ff #(
     output wire [WIDTH-1:0] o_sync
 );
 
-    (* ASYNC_REG = "TRUE" *) reg [WIDTH-1:0] r_meta;
-    (* ASYNC_REG = "TRUE" *) reg [WIDTH-1:0] r_sync;
+    (* ASYNC_REG = "TRUE", keep = "true" *) reg [WIDTH-1:0] r_meta;
+    (* ASYNC_REG = "TRUE", keep = "true" *) reg [WIDTH-1:0] r_sync;
 
     always @(posedge i_clk or negedge i_rst_n) begin
         if (!i_rst_n) begin

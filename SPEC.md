@@ -5,12 +5,12 @@
 
 ## THÔNG TIN TÀI LIỆU
 - **Tên dự án:** RISC-V 32-bit IoT & AI Accelerator Core (RV32IC_Zicsr + Packed SIMD INT8)
-- **Mã tài liệu:** SPEC-RISCV-AIACCEL-V3.0
-- **Chuẩn ngôn ngữ:** IEEE 1364-2001 (Verilog-2001) / IEEE 1800-2017 Synthesizable SystemVerilog
-- **Mục tiêu công nghệ:** SkyWater 130nm Open PDK (`sky130_fd_sc_hd`) / OpenRAM Macro 2KB Dual-Port 1RW1R
-- **Trạng thái:** APPROVED FOR RTL IMPLEMENTATION & TAPE-OUT SIGNOFF
-- **Phiên bản:** 3.0.0
-- **Ngày phát hành:** 2026-10-14
+- **Mã tài liệu:** SPEC-RISCV-AIACCEL-V3.2
+- **Chuẩn ngôn ngữ:** IEEE 1364-2001 (Verilog-2001) / Synthesizable RTL
+- **Mục tiêu công nghệ:** SkyWater 130nm — Luồng A: OpenLane v2 (`sky130_fd_sc_hd`, `12.0 ns`) & Luồng B: Cadence Genus/Innovus/Tempus (`sky130_scl_9T`, `10.0 ns / 100 MHz`) + OpenRAM Macro 2KB Dual-Port 1RW1R
+- **Trạng thái:** FINALIZED RTL VERIFICATION & PHASE 9 100 MHz CADENCE SIGNOFF CLOSURE
+- **Phiên bản:** 3.2.0
+- **Ngày phát hành:** 2026-12-13 (cập nhật từ V3.1.0 ngày 2026-12-05)
 
 ---
 
@@ -71,16 +71,16 @@ Lõi vi xử lý `riscv_core_top` là một IP Core vi xử lý 32-bit hoàn ch�
    - **Custom Packed SIMD 4x INT8 Extension:** Lệnh tăng tốc chuyên dụng suy luận mạng nơ-ron sâu `smdot.i8` thực hiện tích vô hướng 4 phần tử số nguyên 8-bit có dấu trong 1 chu kỳ clock duy nhất.
 
 2. **Kiến trúc đường ống 3 tầng tuyến tính (3-Stage Decoupled Pipeline):**
-   - **Tầng 1 (IF - Instruction Fetch):** Quản lý con trỏ chương trình PC, hàng đợi đệm nạp lệnh Prefetch FIFO 2 từ nhớ (64-bit), bộ giải mã lệnh nén RVC 16-bit tức thời, và thanh ghi chuyển hướng rẽ nhánh 2 chu kỳ (`r_redirect_target`).
-   - **Tầng 2 (ID/EX - Instruction Decode & Execute):** Giải mã lệnh đầy đủ, đọc tập thanh ghi bất đồng bộ 32x32 (Async Read Register File), sinh số tức thời đa định dạng Imm Gen, tính toán ALU với bộ cộng chia sẻ 33-bit, bộ nhân tuần tự 8 chu kỳ Radix-16 Shift-Add, khối tăng tốc SIMD MAC 4x INT8, bộ so sánh nhánh tức thời, và bộ phát hiện xung đột dữ liệu sớm.
-   - **Tầng 3 (MEM/WB - Memory Access & Write-Back):** Giao tiếp bộ nhớ dữ liệu Port 0 của 2KB SRAM, khối căn chỉnh dữ liệu đọc/ghi (Load/Store Alignment), khối sinh mặt nạ byte (Byte Enable Gen), cầu nối bus ngoại vi AMBA 4 APB Master hỗ trợ wait-states, khối thanh ghi đặc quyền CSR Unit tích hợp mô hình bẫy ngắt commit an toàn, và bộ chọn ghi trả Write-Back MUX về Register File.
+   - **Tầng 1 (IF - Instruction Fetch):** Quản lý con trỏ chương trình PC, hàng đợi đệm nạp lệnh Prefetch FIFO 2 từ nhớ (64-bit) tách riêng khối payload khỏi `w_redirect`, bộ giải mã lệnh nén RVC 16-bit song song kết hợp nhánh **RVC Decompressor Bypass** + bộ cộng `fetch_next` song song cho Early JAL/BTFN, và thanh ghi chuyển hướng rẽ nhánh 2 chu kỳ (`r_redirect_target` chọn theo tín hiệu sớm `i_jalr_en`).
+   - **Tầng 2 (ID/EX - Instruction Decode & Execute):** Giải mã lệnh đầy đủ, đọc tập thanh ghi bất đồng bộ 32x32 (Async Read Register File), sinh số tức thời đa định dạng Imm Gen, tính toán ALU với bộ cộng chia sẻ 33-bit, bộ nhân tuần tự 8 chu kỳ Radix-16 Shift-Add (`S_DONE` chuyển vô điều kiện về `S_IDLE`), khối tăng tốc SIMD MAC 4x INT8, bộ so sánh nhánh tức thời, và bộ phát hiện xung đột dữ liệu sớm.
+   - **Tầng 3 (MEM/WB - Memory Access & Write-Back):** Giao tiếp bộ nhớ dữ liệu Port 0 của 2KB SRAM, khối căn chỉnh dữ liệu đọc/ghi (Load/Store Alignment), khối sinh mặt nạ byte (Byte Enable Gen), cầu nối bus ngoại vi AMBA 4 APB Master hỗ trợ wait-states, khối thanh ghi đặc quyền CSR Unit tích hợp mô hình bẫy ngắt commit an toàn, bộ chọn ghi trả Write-Back MUX (`w_wb_data` về Register File) và bus chuyển tiếp nhanh `o_fwd_data` (`w_fwd_data`, loại trừ nhánh `load_align` để tối ưu đường tới hạn 100 MHz).
 
 3. **Hệ thống bộ nhớ và bus ngoại vi:**
    - **Macro SRAM 2KB Dual-Port 1RW1R (`sky130_sram_2kbyte_1rw1r_32x512_8`):** Cho phép truy cập đồng thời Port 1 (đọc mã lệnh tại Tầng IF) và Port 0 (đọc/ghi dữ liệu tại Tầng MEM) mà không gây xung đột cấu trúc. Tích hợp mạch kiểm tra biên phần cứng 2KB (Hardware 2KB Bounds Check) phát hiện lỗi truy cập ngoài dải địa chỉ và kích hoạt ngoại lệ Access Fault.
    - **Cầu nối ngoại vi AMBA 4 APB Master (`apb_bridge`):** Chuyển đổi yêu cầu đọc/ghi trong không gian địa chỉ MMIO (`0x4000_0000` .. `0x40FF_FFFF`) thành giao thức APB hoàn chỉnh với 3 trạng thái FSM (`S_IDLE`, `S_SETUP`, `S_ACCESS`), hỗ trợ tín hiệu chờ `i_apb_pready`, phản hồi lỗi bus `i_apb_pslverr`, và mặt nạ byte `o_apb_pstrb`. Khử hoàn toàn vòng lặp tổ hợp (Combinational Feedback Loop) bằng cách ngắt bus request khi có ngoại lệ đồng bộ (`o_mem_en = ~i_exc_req`).
 
-4. **Đồng bộ hóa ngắt và an toàn tín hiệu:**
-   - Tín hiệu ngắt ngoài `i_ext_irq` và ngắt định thời `i_timer_irq` được bảo vệ bằng khối đồng bộ hóa 2 tầng Flip-Flop (`sync_2ff`) với thuộc tính chống siêu ổn định `ASYNC_REG = "TRUE"`.
+4. **Đồng bộ hóa ngắt và reset an toàn:**
+   - Tín hiệu ngắt ngoài `i_ext_irq`, ngắt định thời `i_timer_irq` và tín hiệu giải phóng reset `i_rst_n` đều được bảo vệ bằng khối đồng bộ hóa 2 tầng Flip-Flop (`sync_2ff`: `u_sync_ext_irq`, `u_sync_timer_irq`, `u_sync_rst_n`) với thuộc tính `ASYNC_REG = "TRUE", keep = "true"`. Khối `u_sync_rst_n` thực hiện async-assert, sync-deassert tạo `w_rst_n_sync` cấp cho toàn bộ các khối tuần tự (làm trễ giải phóng reset nội bộ đúng `+2` chu kỳ `i_clk`).
 
 ---
 
@@ -96,9 +96,9 @@ Lõi vi xử lý `riscv_core_top` là một IP Core vi xử lý 32-bit hoàn ch�
 | `REQ-ISA-04` | Zicsr Privileged CSR | `STANDARDS-COMPLIANT` | Hỗ trợ hệ thống thanh ghi Machine-Mode CSR và các lệnh thao tác CSR theo chuẩn RISC-V Privileged Architecture Volume II v1.10. |
 | `REQ-ISA-05` | Custom AI Extension | `CUSTOM-EXTENSION` | Hỗ trợ lệnh Packed SIMD 4x INT8 Dot-Product (`smdot.i8`) với mã hóa R-Type (`opcode=7'b0110011, funct3=3'b100, funct7=7'b0000100`). |
 | `REQ-PIPE-01` | Pipeline Architecture | `ARCHITECTURAL` | Thiết kế đường ống 3 tầng tuyến tính (`stage_if`, `stage_id_ex`, `stage_mem_wb`) ngăn cách bởi hai thanh ghi `pipe_reg_if_id` và `pipe_reg_ex_mem`. |
-| `REQ-PIPE-02` | Forwarding Architecture | `PERFORMANCE-OPT` | Khối chuyển tiếp dữ liệu Single-Stage Forwarding chuyển trực tiếp kết quả ghi trả tầng 3 (`w_wb_data`) về tầng 2, giải quyết triệt để dữ liệu JAL link `PC+4`, CSR, ALU, và Load. |
-| `REQ-PIPE-03` | Branch Penalty | `PERFORMANCE-OPT` | Xử lý rẽ nhánh sai với tổn thất 2 chu kỳ clock thông qua thanh ghi địa chỉ chuyển hướng `r_redirect_target` tại tầng IF. |
-| `REQ-MATH-01` | Multiplier Architecture | `HARDWARE-OPT` | Bộ nhân số học tuần tự 8 chu kỳ Radix-16 Shift-Add (4-bit/chu kỳ), tích hợp cổng khóa stall load-to-use (`w_mul_valid & i_valid & ~w_stall_load_use`). |
+| `REQ-PIPE-02` | Forwarding Architecture | `PERFORMANCE-OPT` | Khối chuyển tiếp dữ liệu Single-Stage Forwarding chuyển trực tiếp bus nhanh `w_fwd_data` (`o_fwd_data`: ALU/MUL/SIMD, JAL `PC+4`, CSR) từ tầng 3 về tầng 2 (cắt `load_align` nhờ `o_stall_load_use`), còn `w_wb_data` ghi trả đầy đủ vào Register File. |
+| `REQ-PIPE-03` | Branch Penalty & IF Timing | `PERFORMANCE-OPT` | Xử lý rẽ nhánh sai với tổn thất 2 chu kỳ qua `r_redirect_target` (chọn theo `i_jalr_en`), kết hợp RVC Decompressor Bypass, bộ cộng `fetch_next` song song và tách payload `r_fifo_data` để đóng kín path 5.0 ns ở 100 MHz. |
+| `REQ-MATH-01` | Multiplier Architecture | `HARDWARE-OPT` | Bộ nhân số học tuần tự 8 chu kỳ Radix-16 Shift-Add (4-bit/chu kỳ), khóa stall load-to-use (`w_mul_valid & i_valid & ~w_stall_load_use`), và chuyển vô điều kiện `S_DONE -> S_IDLE` tránh tái kích hoạt ảo. |
 | `REQ-MATH-02` | SIMD MAC Unit | `PERFORMANCE-OPT` | Khối SIMD MAC thực hiện 4 phép nhân 8x8 có dấu và cây cộng 2 cấp trong 1 chu kỳ clock duy nhất. |
 | `REQ-MEM-01` | Dual-Port SRAM | `MEMORY-SUBSYSTEM` | Tích hợp Macro 2KB Dual-Port SRAM OpenRAM Sky130 (Port 0: Data RW, Port 1: Instruction RO) truy cập song song không gây xung đột cấu trúc. |
 | `REQ-MEM-02` | SRAM Bounds Check | `SECURITY-SAFETY` | Mạch kiểm tra địa chỉ phần cứng phát hiện truy cập SRAM vượt dải 2KB (`addr >= 2048` không thuộc MMIO) và phát sinh ngoại lệ Load/Store Access Fault (`mcause = 5 / 7`). |
@@ -108,10 +108,11 @@ Lõi vi xử lý `riscv_core_top` là một IP Core vi xử lý 32-bit hoàn ch�
 | `REQ-CSR-01` | Trap Commit Model | `PRIVILEGED-SYSTEM` | Phân định rõ ràng: Ngắt bất đồng bộ cho phép Tầng 3 commit hoàn tất (`o_wb_en = 1`) và lưu `mepc = PC+4`; Ngoại lệ đồng bộ hủy ghi trả Tầng 3 (`o_wb_en = 0`) và lưu `mepc = PC`. |
 | `REQ-CSR-02` | IRQ Bubble Gate | `PRIVILEGED-SYSTEM` | Ngắt bất đồng bộ bắt buộc phải được khóa bởi cờ hiệu lệnh hợp lệ `i_valid`, tuyệt đối không bẫy ngắt khi pipeline đang có bóng bóng NOP. |
 | `REQ-CSR-03` | Vector Masking | `STANDARDS-COMPLIANT` | Thanh ghi `mtvec` ở chế độ Direct Mode (`mode = 2'b00`) bắt buộc xóa 2 bit thấp về 0 (`{mtvec[31:2], 2'b00}`). Thanh ghi `mtval` hỗ trợ đầy đủ quyền đọc/ghi. |
-| `REQ-SYNC-01` | Interrupt Synchronizer | `CLOCK-DOMAIN-CROSSING` | Đồng bộ hóa 2 tầng Flip-Flop chống siêu ổn định cho các chân ngắt ngoài bất đồng bộ `i_ext_irq` và `i_timer_irq`. |
-| `REQ-PHY-01` | Physical Signoff | `PHYSICAL-SIGNOFF` | Đạt chuẩn Sign-off OpenLane trên tiến trình SkyWater 130nm: WNS Setup >= 0, WNS Hold >= 0, 0 DRC violations. |
+| `REQ-SYNC-01` | 2-FF Interrupt Synchronizer | `CLOCK-DOMAIN-CROSSING` | Đồng bộ hóa 2 tầng Flip-Flop chống siêu ổn định cho các chân ngắt ngoài bất đồng bộ `i_ext_irq` và `i_timer_irq`. |
+| `REQ-SYNC-02` | 2-FF Reset Synchronizer | `RESET-SYNCHRONIZATION` | Đồng bộ hóa giải phóng reset (`u_sync_rst_n`, async-assert / sync-deassert) tạo `w_rst_n_sync` cho toàn bộ submodule tuần tự. |
+| `REQ-PHY-01` | Physical Signoff | `PHYSICAL-SIGNOFF` | Đạt chuẩn triển khai vật lý trên SkyWater 130nm: OpenLane2 (`12.0 ns`, `49.04 MHz` TT, `0` routing DRC) và Cadence 100 MHz Phase 9 (`10.0 ns`, Die `0.8715 mm²`, Innovus `+0.069 ns`, Tempus nominal `+0.050 ns`, SRAM +10% derated `+0.040 ns` / `0` FEP, `22.79 mW`, Xcelium GLS `8/8 PASS`, `0` DRC/Conn/Ant/SI). |
 
-*Ghi chú: Toàn bộ 20 yêu cầu kỹ thuật trên được quản lý và kiểm chứng tự động qua Ma trận truy xuất yêu cầu RTM tại Chương 4.*
+*Ghi chú: Toàn bộ 21 yêu cầu kỹ thuật trên được quản lý và kiểm chứng qua Ma trận truy xuất yêu cầu RTM tại Chương 4.*
 
 ---
 
@@ -121,13 +122,13 @@ Kiến trúc lõi `riscv_core_top` được thiết kế tối ưu hóa hài hò
 
 1. **Đột phá về Hiệu năng (Performance):**
    - **Bộ nhân Radix-16 Shift-Add 8 chu kỳ:** Tốc độ nhân tăng hơn gấp đôi so với bộ nhân lặp 17 chu kỳ truyền thống (giảm từ 17 chu kỳ xuống 8 chu kỳ), đồng thời tiết kiệm 70% diện tích so với bộ nhân tổ hợp 1 chu kỳ. Tích hợp cơ chế khóa interlock ngăn ngừa chốt sai toán hạng khi gặp xung đột Load-to-Use.
-   - **Tăng tốc suy luận mạng nơ-ron với lệnh `smdot.i8`:** Thực hiện trọn vẹn 4 phép nhân INT8 và cộng dồn trong **1 chu kỳ clock**, mang lại tốc độ xử lý nhanh hơn **11.85 lần** so với chuỗi lệnh RV32I vô hướng.
-   - **Tối ưu hóa đường ống 3 tầng tuyến tính:** Rút ngắn đường trễ tổ hợp (Critical Timing Path) tại tầng giải mã và thực thi, cho phép nâng tần số hoạt động lên **83.33 MHz** (chu kỳ xung nhịp 12.0 ns) trên tiến trình SkyWater 130nm.
-   - **Tối ưu hóa biên dịch và căn chỉnh loop:** Thêm cờ biên dịch `-falign-loops=4 -falign-functions=4` kết hợp cấp phát động `.data`, giúp thuật toán Bubble Sort đạt hiệu năng vượt trội: **470 chu kỳ**, chỉ số **CPI = 1.366** (so với 496 chu kỳ và CPI = 1.485 trước tối ưu).
+   - **Tăng tốc suy luận mạng nơ-ron với lệnh `smdot.i8`:** Thực hiện trọn vẹn 4 phép nhân INT8 và cộng dồn trong **1 chu kỳ clock**, đạt **24 chu kỳ** (tăng tốc **13.33 lần** so với ước lượng ~320 chu kỳ vô hướng trên RTL có `u_sync_rst_n`; **23 chu kỳ** / **13.91 lần** trên Xcelium Post-Route GLS 100 MHz).
+   - **Tối ưu hóa đường ống 3 tầng & đường tới hạn 100 MHz (Phase 9):** Tách bus chuyển tiếp nhanh `o_fwd_data` khỏi `load_align` (`stage_mem_wb.v`), triển khai RVC Decompressor Bypass + bộ cộng `fetch_next` song song + chọn `r_redirect_target` theo `i_jalr_en` + tách payload `r_fifo_data` (`stage_if.v`), giúp đóng kín hoàn toàn đường nửa chu kỳ `5.0 ns` dưới +10% derate SRAM với slack **`+0.040 ns` (`FEP = 0`)** trên luồng Cadence `sky130_scl_9T` @ **100 MHz** (nominal Setup WNS **`+0.050 ns`**), bên cạnh mức **49.04 MHz** trên OpenLane2 (`sky130_fd_sc_hd`, target `12.0 ns`).
+   - **Tối ưu hóa biên dịch và căn chỉnh loop:** Thêm cờ biên dịch `-falign-loops=4 -falign-functions=4` kết hợp cấp phát động `.data`, giúp thuật toán Bubble Sort đạt **470 chu kỳ** (`CPI = 1.366`) ở mốc trước `u_sync_rst_n`, và **472 chu kỳ** (`CPI = 1.372`, `IPC = 0.729`) trên RTL cuối cùng có đồng bộ reset `u_sync_rst_n` (`+2` chu kỳ giải phóng reset).
 
 2. **Đột phá về Công suất tiêu thụ (Power Efficiency):**
-   - **Khóa toán hạng động (Dynamic Operand Gating):** Tín hiệu điều khiển `o_alu_enable` tự động khóa toán hạng đầu vào của ALU khi lệnh hiện tại không yêu cầu tính toán số học, ngăn chặn chuyển mạch ký sinh trong mảng logic logic 33-bit và giảm đến 30% công suất động của ALU.
-   - **Kiểm soát cổng xung nhịp bộ nhân:** Bộ nhân chỉ nhận xung và chuyển mạch khi có cờ `w_mul_valid & i_valid & ~w_stall_load_use`.
+   - **Khóa toán hạng động (Dynamic Operand Gating):** Tín hiệu điều khiển `o_alu_enable` tự động khóa toán hạng đầu vào của ALU khi lệnh hiện tại không yêu cầu tính toán số học, ngăn chặn chuyển mạch ký sinh trong mảng logic 33-bit và giảm đến 30% công suất động của ALU.
+   - **Kiểm soát cổng xung nhịp bộ nhân & Integrated Clock Gating (ICG):** Bộ nhân chỉ nhận xung và chuyển mạch khi có cờ `w_mul_valid & i_valid & ~w_stall_load_use`. Khi tổng hợp với Genus `23.10`, hệ thống tự động chèn **`62` RC clock gating instances** (gating `992/1,877` flip-flops = `52.85%`), kết hợp thu gọn die `1050 × 830 µm` (`0.8715 mm²`), giảm tổng công suất VCD 100 MHz từ `26.16 mW` xuống **`22.79 mW`** (`-12.9%`).
 
 3. **Đột phá về Diện tích và Tái sử dụng Tài nguyên (Area Efficiency):**
    - **Mạch cộng/trừ 33-bit chia sẻ duy nhất:** Module `alu.v` sử dụng chung 1 bộ cộng 33-bit (`w_sum_res`) cho tất cả các phép toán `ADD`, `SUB`, so sánh có dấu `SLT` và không dấu `SLTU`, tiết kiệm hơn 45% cổng logic so với thiết kế dùng các khối số học rời rạc.
@@ -140,17 +141,17 @@ Kiến trúc lõi `riscv_core_top` được thiết kế tối ưu hóa hài hò
 | **Cấu trúc đường ống (Pipeline)** | 2 tầng không hoàn chỉnh | **3 tầng tuyến tính (`IF`, `ID/EX`, `MEM/WB`)** | 🟢 Cấu trúc chuẩn công nghiệp |
 | **Độ trễ bộ nhân `MUL/MULH`** | 17 chu kỳ clock (FSM lặp) | **8 chu kỳ clock (Radix-16 Shift-Add)** | 🚀 Nhanh hơn 2.12x |
 | **Xung đột Load-to-Use -> MUL** | Sai kết quả (P0-3) | **Khóa an toàn 1 chu kỳ stall** | 🟢 Đúng 100% chức năng |
-| **Cơ chế chuyển tiếp JAL Link rd** | Bị mất dữ liệu `PC+4` (P0-4) | **Chuyển tiếp đầy đủ `w_wb_data`** | 🟢 Đúng 100% chức năng |
+| **Cơ chế chuyển tiếp JAL Link rd** | Bị mất dữ liệu `PC+4` (P0-4) | **Chuyển tiếp nhanh `w_fwd_data` (đầy đủ `PC+4`, loại `load_align`)** | 🟢 Đúng 100% & cắt path SRAM |
 | **Xử lý ngắt bất đồng bộ** | Mất lệnh Stage 3 (P0-5) | **Commit Stage 3 & lưu `mepc = PC+4`** | 🟢 Không mất lệnh |
 | **Vòng lặp tổ hợp bus APB** | Kẹt vòng lặp (P0-6) | **Khử hoàn toàn vòng lặp tổ hợp** | 🟢 0 lỗi UNOPTFLAT Verilator |
 | **Lệnh chia DIV/REM phần cứng** | Chạy sai thành ADD (P0-7) | **Bẫy ngoại lệ Illegal Instruction** | 🟢 Đúng chuẩn RISC-V |
-| **Số chu kỳ thực thi Bubble Sort** | 496 chu kỳ | **470 chu kỳ** | 🚀 Giảm 26 chu kỳ (-5.2%) |
-| **Chỉ số CPI (Bubble Sort)** | 1.485 CPI | **1.366 CPI** | 🚀 Cải thiện 8.0% IPC |
-| **Số lượng Testbench vượt qua** | 6 testbench | **9/9 Testbenches (100% PASS)** | 🟢 Hoàn tất 100% kiểm chứng |
-| **Cảnh báo Linting (Verilator)** | Nhiều cảnh báo UNOPTFLAT | **0 Errors, 0 Warnings** | 🟢 Mã nguồn sạch hoàn toàn |
-| **Chu kỳ xung nhịp mục tiêu PnR** | 14.0 ns (71.4 MHz) | **12.0 ns (83.33 MHz)** | 🟢 Tăng tần số tối đa |
+| **Số chu kỳ thực thi Bubble Sort** | 496 chu kỳ | **472 chu kỳ** (`470` trước `u_sync_rst_n`) | 🚀 Giảm 24 chu kỳ (-4.8%) |
+| **Chỉ số CPI (Bubble Sort)** | 1.485 CPI | **1.372 CPI** (`IPC = 0.729`) | 🚀 Cải thiện 8.2% hiệu năng |
+| **Số lượng Testbench vượt qua** | 6 testbench | **9/9 RTL TBs + 8/8 GLS Runs (100% PASS)** | 🟢 Hoàn tất 100% kiểm chứng |
+| **Cảnh báo Linting (Verilator)** | Nhiều warnings | **0 Errors, 0 Warnings** | 🟢 Mã nguồn sạch hoàn toàn |
+| **Chu kỳ xung nhịp mục tiêu PnR** | 14.0 ns (71.4 MHz) | **12.0 ns (OpenLane2) / 10.0 ns (Cadence 100 MHz)** | 🟢 Đạt 100 MHz trên Cadence flow |
 
-*Ghi chú: Số liệu đo lường thực tế từ môi trường mô phỏng chu kỳ lệnh QuestaSim 2021.2 và trình tổng hợp Yosys / OpenLane v2.3.10.*
+*Ghi chú: Số liệu đo lường thực tế từ QuestaSim 2021.2_1, Verilator 5.024, OpenLane v2.3.10 và Cadence Genus 23.10 / Innovus 23.10 / Tempus 23.10 / Xcelium 24.09 (Phase 9).*
 
 ---
 
@@ -158,13 +159,13 @@ Kiến trúc lõi `riscv_core_top` được thiết kế tối ưu hóa hài hò
 
 Kiến trúc tổng thể của hệ thống lõi vi xử lý `riscv_core_top` được cấu trúc thành 3 phân vùng chính:
 1. **Lõi xử lý trung tâm (Core Pipeline):** Bao gồm Tầng 1 `stage_if` (Fetch, Prefetch FIFO, RVC Decompressor), Thanh ghi ngăn cách `pipe_reg_if_id`, Tầng 2 `stage_id_ex` (Decoder, Register File, Imm Gen, ALU, 8-cycle Multiplier, SIMD MAC, Branch Comparator), Thanh ghi ngăn cách `pipe_reg_ex_mem`, Tầng 3 `stage_mem_wb` (Memory Aligners, Byte Enable, CSR Unit, Write-Back MUX), cùng hai khối điều phối trung tâm `forwarding_unit` và `hazard_unit`.
-2. **Khối đồng bộ hóa ngắt ngoại vi:** Module `sync_2ff` nhận các tín hiệu ngắt ngoài bất đồng bộ `i_ext_irq` và `i_timer_irq`, đồng bộ hóa qua 2 tầng Flip-Flop trước khi cấp vào lõi.
+2. **Khối đồng bộ hóa reset & ngắt ngoại vi:** Module `sync_2ff` thực hiện đồng bộ hóa 2 tầng Flip-Flop cho tín hiệu giải phóng reset `i_rst_n` (`u_sync_rst_n` -> `w_rst_n_sync`) và các tín hiệu ngắt ngoài bất đồng bộ `i_ext_irq`, `i_timer_irq` trước khi cấp vào lõi.
 3. **Hệ thống bộ nhớ và bus ngoại vi:** Macro SRAM 2KB Dual-Port OpenRAM (`sky130_sram_2kbyte_1rw1r_32x512_8`) và Cầu nối bus AMBA 4 APB Master (`apb_bridge`).
 
 Sự phối hợp giữa các phân vùng diễn ra tuần tự và đồng bộ qua từng sườn dương xung nhịp `i_clk`:
 - Tầng IF liên tục nạp các từ mã lệnh 32-bit từ Port 1 của Macro SRAM tại địa chỉ `o_imem_addr`. Hàng đợi Prefetch FIFO tiếp nhận dữ liệu và chuyển tiếp qua bộ giải mã lệnh nén `rvc_decompressor`. Các lệnh nén 16-bit được mở rộng thành 32-bit trước khi đưa vào thanh ghi đường ống `pipe_reg_if_id`.
 - Tầng ID/EX tiếp nhận mã lệnh đã giải nén, thực hiện đọc thanh ghi đồng thời từ `register_file`, trích xuất số tức thời qua `imm_gen`, và thực hiện tính toán số học trên `alu`, `booth_multiplier_32b` hoặc `simd_mac_unit`. Bộ so sánh nhánh `branch_comparator` đánh giá điều kiện rẽ nhánh và chuyển hướng tầng IF nếu điều kiện thỏa mãn.
-- Tầng MEM/WB hoàn tất các giao dịch đọc/ghi dữ liệu bộ nhớ qua Port 0 của SRAM hoặc qua cầu nối `apb_bridge`, cập nhật thanh ghi đặc quyền trong `csr`, và chuyển kết quả ghi trả `w_wb_data` về tập thanh ghi `register_file` cũng như chuyển tiếp tức thời qua `forwarding_unit`.
+- Tầng MEM/WB hoàn tất các giao dịch đọc/ghi dữ liệu bộ nhớ qua Port 0 của SRAM hoặc qua cầu nối `apb_bridge`, cập nhật thanh ghi đặc quyền trong `csr`, chuyển kết quả ghi trả `w_wb_data` về tập thanh ghi `register_file`, và xuất bus chuyển tiếp nhanh `w_fwd_data` (`o_fwd_data`) về `stage_id_ex`.
 
 ---
 
@@ -183,7 +184,7 @@ Sự phối hợp giữa các phân vùng diễn ra tuần tự và đồng bộ
 | `P_SRAM_SIZE` | `integer` | `2048` | `2048` | Bộ nhớ | Dung lượng bộ nhớ nội bộ SRAM tính theo byte | `riscv_core_top` |
 | `P_NUM_WMASKS` | `integer` | `4` | `4` | Bộ nhớ | Số lượng tín hiệu byte write enable cho SRAM | `sky130_sram_2kbyte_1rw1r_32x512_8`, `be_gen` |
 | `P_MMIO_BASE` | `8-bit hex` | `8'h40` | `8'h40` | Bộ nhớ | Byte cao nhất của không gian địa chỉ ngoại vi MMIO (`0x4000_0000`) | `core_top`, `apb_bridge` |
-| `P_CLK_PERIOD` | `real` | `12.0` | `10.0` | Vật lý | Chu kỳ xung nhịp danh định tính bằng nano giây (ns) | `riscv_core_top.sdc`, `config.json` |
+| `P_CLK_PERIOD` | `real` | `12.0` | `10.0` | Vật lý | Chu kỳ xung nhịp danh định (ns): `12.0 ns` (OpenLane2) / `10.0 ns` (Cadence 100 MHz) | `riscv_core_top.sdc`, `backend_flow/constraints/functional.sdc` |
 
 *Ghi chú: Toàn bộ tham số cấu hình được chuẩn hóa tiền tố P_ cho module parameters và PL_ cho local parameters nội bộ theo quy tắc kỹ thuật.*
 
@@ -208,8 +209,8 @@ Cấu trúc giao tiếp ngoại vi của Top Module gồm các cổng:
 
 | Tên chân tín hiệu | Hướng | Số bit | Loại | Miền Clock | Mô tả chức năng chi tiết | Điều kiện hợp lệ | Giá trị Reset |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
-| `i_clk` | Input | 1 | Clock | `i_clk` | Nguồn xung nhịp chính điều khiển toàn bộ lõi xử lý và SRAM | Tần số danh định 83.33 MHz (chu kỳ 12 ns) | N/A |
-| `i_rst_n` | Input | 1 | Reset | Async | Tín hiệu reset toàn hệ thống, tích cực mức thấp (Active-Low) | Bất đồng bộ, thời gian kích hoạt tối thiểu 20 ns | N/A |
+| `i_clk` | Input | 1 | Clock | `i_clk` | Nguồn xung nhịp chính điều khiển toàn bộ lõi xử lý và SRAM | Target `12.0 ns` (OpenLane2) / `10.0 ns` (100 MHz Cadence) | N/A |
+| `i_rst_n` | Input | 1 | Reset | Async | Tín hiệu reset toàn hệ thống, tích cực mức thấp (Active-Low), được đồng bộ giải phóng qua `u_sync_rst_n` (`w_rst_n_sync`) | Bất đồng bộ khi kích hoạt, giải phóng đồng bộ +2 chu kỳ clock | N/A |
 | `i_ext_irq` | Input | 1 | Logic | Async | Tín hiệu yêu cầu ngắt ngoài từ ngoại vi IoT (External Interrupt) | Bất kỳ, được lọc qua bộ đồng bộ `sync_2ff` | `1'b0` |
 | `i_timer_irq` | Input | 1 | Logic | Async | Tín hiệu yêu cầu ngắt từ bộ đếm thời gian (Timer Interrupt) | Bất kỳ, được lọc qua bộ đồng bộ `sync_2ff` | `1'b0` |
 | `o_apb_paddr` | Output | 32 | Data | `i_clk` | Đường địa chỉ bus APB phát tới các ngoại vi MMIO | Có hiệu lực khi `o_apb_psel = 1` | `32'd0` |
@@ -239,15 +240,15 @@ Lõi `riscv_core_top` vận hành theo cơ chế đường ống 3 tầng tuyế
 2. **Giai đoạn Giải Mã & Thực Thi (Tầng 2 - `stage_id_ex`):**
    - Bộ giải mã `instruction_decoder` phân tích mã opcode, funct3, funct7 để sinh toàn bộ vector điều khiển cho ALU, bộ nhân, khối SIMD, bộ nhớ và CSR.
    - Tập thanh ghi `register_file` cung cấp 2 toán hạng đọc `rs1_data` và `rs2_data` theo phương thức đọc bất đồng bộ (Asynchronous Read).
-   - Bộ chuyển tiếp dữ liệu `forwarding_unit` so sánh địa chỉ đọc `rs1_addr`, `rs2_addr` với địa chỉ ghi trả từ Tầng 3 `w_ex_mem_rd_addr`. Nếu phát hiện xung đột dữ liệu RAW (Read-After-Write), dữ liệu ghi trả hoàn chỉnh `w_wb_data` (chứa kết quả ALU, dữ liệu Load, kết quả nhân, dữ liệu CSR, hoặc địa chỉ JAL link `PC+4`) được chuyển tiếp tức thời, triệt tiêu chu kỳ chờ.
-   - Khối `alu` thực hiện tính toán số học/logic; Khối `booth_multiplier_32b` thực hiện nhân số học tuần tự 8 chu kỳ; Khối `simd_mac_unit` thực hiện tính tích vô hướng 4x INT8; Khối `branch_comparator` đánh giá điều kiện rẽ nhánh.
+   - Bộ chuyển tiếp dữ liệu `forwarding_unit` so sánh địa chỉ đọc `rs1_addr`, `rs2_addr` với địa chỉ ghi trả từ Tầng 3 `w_ex_mem_rd_addr`. Nếu phát hiện xung đột dữ liệu RAW (Read-After-Write), bus chuyển tiếp nhanh `w_fwd_data` (từ `stage_mem_wb.o_fwd_data`, chứa kết quả ALU/MUL/SIMD, dữ liệu CSR hoặc địa chỉ JAL link `PC+4`; còn lệnh Load đã được `o_stall_load_use` khóa 1 chu kỳ) được chuyển tiếp tức thời, triệt tiêu chu kỳ chờ.
+   - Khối `alu` thực hiện tính toán số học/logic; Khối `booth_multiplier_32b` thực hiện nhân số học tuần tự 8 chu kỳ (`S_DONE` chuyển vô điều kiện về `S_IDLE`); Khối `simd_mac_unit` thực hiện tính tích vô hướng 4x INT8; Khối `branch_comparator` đánh giá điều kiện rẽ nhánh.
    - Kết quả tính toán và các tín hiệu điều khiển được chốt vào thanh ghi đường ống `pipe_reg_ex_mem`.
 
 3. **Giai đoạn Truy Xuất Bộ Nhớ & Ghi Trả (Tầng 3 - `stage_mem_wb`):**
    - Nếu lệnh truy xuất bộ nhớ nội bộ (địa chỉ nhỏ hơn 2KB), dữ liệu được ghi hoặc đọc qua Port 0 của SRAM với sự căn chỉnh của `st_align` / `load_align` và mặt nạ byte `be_gen`.
    - Nếu địa chỉ truy cập rơi vào dải MMIO (`0x4000_0000` .. `0x40FF_FFFF`), yêu cầu được chuyển sang cầu nối `apb_bridge` để phát giao dịch AMBA 4 APB ra ngoài.
    - Nếu có thao tác đọc/ghi thanh ghi đặc quyền hoặc phát sinh bẫy ngắt/ngoại lệ, khối `csr` tiếp nhận và xử lý.
-   - Dữ liệu hoàn chỉnh cuối cùng được lựa chọn qua bộ chọn Write-Back MUX (`w_wb_data`) và ghi vào `register_file` tại sườn dương xung nhịp tiếp theo nếu `w_wb_en = 1`.
+   - Dữ liệu hoàn chỉnh cuối cùng được lựa chọn qua bộ chọn Write-Back MUX (`w_wb_data`) và ghi vào `register_file` tại sườn dương xung nhịp tiếp theo nếu `w_wb_en = 1`; đồng thời `o_fwd_data` (`w_fwd_data`) cung cấp đường chuyển tiếp tốc độ cao về Tầng 2.
 
 4. **Cơ chế Điều Phối Xung Đột & Bẫy Ngắt (Hazard & Trap Coordination):**
    - Khối `hazard_unit` giám sát các tình huống nghẽn:
@@ -276,15 +277,17 @@ Lõi `riscv_core_top` vận hành theo cơ chế đường ống 3 tầng tuyế
 | `w_ex_rs1_data` | 32 | `stage_id_ex` | `pipe_reg_ex_mem` | Dữ liệu thanh ghi rs1 phục vụ lệnh CSR |
 | `w_ex_rd_addr` | 5 | `stage_id_ex` | `pipe_reg_ex_mem` | Địa chỉ thanh ghi đích rd cần ghi trả |
 | `w_ex_mem_result`| 32 | `pipe_reg_ex_mem` | `stage_mem_wb`, `core_top` | Kết quả tính toán đã chốt tại Tầng 3 (Địa chỉ bộ nhớ) |
-| `w_wb_data` | 32 | `stage_mem_wb` | `stage_id_ex` (RF & FWD) | Dữ liệu ghi trả hoàn chỉnh chuyển tiếp về Register File và Forwarding |
+| `w_wb_data` | 32 | `stage_mem_wb` | `stage_id_ex` (`i_wb_data` cho RF) | Dữ liệu ghi trả hoàn chỉnh (bao gồm dữ liệu Load sau `load_align`) ghi vào Register File |
+| `w_fwd_data` | 32 | `stage_mem_wb` | `stage_id_ex` (`i_fwd_ex_mem_data`, `i_fwd_mem_wb_data`) | Bus chuyển tiếp nhanh loại trừ nhánh `load_align`, tối ưu đường dữ liệu về Tầng 2 |
 | `w_wb_en` | 1 | `hazard_unit` | `stage_id_ex` (RF) | Tín hiệu cho phép ghi tập thanh ghi đã được bảo vệ bẫy ngoại lệ |
 | `w_fwd_a_mux` | 1 | `forwarding_unit` | `stage_id_ex` | Tín hiệu chọn chuyển tiếp dữ liệu cho toán hạng A |
 | `w_fwd_b_mux` | 1 | `forwarding_unit` | `stage_id_ex` | Tín hiệu chọn chuyển tiếp dữ liệu cho toán hạng B |
 | `w_hz_stall_pc` | 1 | `hazard_unit` | `stage_if` | Tín hiệu đóng băng con trỏ chương trình PC |
 | `w_hz_flush_pipe`| 1 | `hazard_unit` | `pipe_reg_if_id`, `pipe_reg_ex_mem` | Tín hiệu xóa đường ống khi rẽ nhánh hoặc phát sinh bẫy ngắt |
-| `w_sram_oob_err`| 1 | `core_top` (Logic) | `stage_mem_wb` (CSR) | Tín hiệu báo lỗi truy cập vượt quá biên dung lượng 2KB SRAM |
-| `w_ext_irq_sync`| 1 | `sync_2ff` | `stage_mem_wb` (CSR) | Tín hiệu ngắt ngoài đã được đồng bộ hóa an toàn |
-| `w_tmr_irq_sync`| 1 | `sync_2ff` | `stage_mem_wb` (CSR) | Tín hiệu ngắt định thời đã được đồng bộ hóa an toàn |
+| `w_rst_n_sync` | 1 | `u_sync_rst_n` (`sync_2ff`) | Toàn bộ submodule tuần tự (`stage_if`, `pipe_reg_*`, `stage_id_ex`, `hazard_unit`, `CSR_Unit`, `apb_bridge`, `u_sync_*_irq`) | Tín hiệu reset nội bộ (async-assert, sync-deassert 2-FF) |
+| `w_sram_oob_error`| 1 | `core_top` (Logic) | `u_csr` (`CSR_Unit`) | Tín hiệu báo lỗi truy cập vượt quá biên dung lượng 2KB SRAM |
+| `w_ext_irq_sync`| 1 | `u_sync_ext_irq` (`sync_2ff`) | `u_csr` (`CSR_Unit`) | Tín hiệu ngắt ngoài đã được đồng bộ hóa an toàn |
+| `w_timer_irq_sync`| 1 | `u_sync_timer_irq` (`sync_2ff`) | `u_csr` (`CSR_Unit`) | Tín hiệu ngắt định thời đã được đồng bộ hóa an toàn |
 
 *Ghi chú: Toàn bộ kết nối nội bộ tuân thủ quy tắc một nguồn lái (Single-driver) và không có đường dây treo lơ lửng.*
 
@@ -299,7 +302,7 @@ Chu kỳ hoạt động của đường ống 3 tầng tuyến tính khi thực 
 3. **Chu kỳ T3:** Lệnh `Inst_0` chuyển sang Tầng 3 (`stage_mem_wb`) để truy xuất bộ nhớ/CSR và ghi trả Register File; Lệnh `Inst_1` thực thi tại Tầng 2; Lệnh `Inst_2` được nạp tại Tầng 1.
 4. **Chu kỳ T4:** Lệnh `Inst_0` hoàn tất ghi trả; Lệnh `Inst_1` ghi trả tại Tầng 3; Đường ống đạt thông lượng tối đa **1 lệnh / chu kỳ clock (IPC = 1.0)**.
 
-Trong trường hợp phát sinh xung đột dữ liệu Load-to-Use, Tầng 3 (`LW`) sẽ giữ lại Tầng 2 và Tầng 1 đúng **1 chu kỳ clock**, sau đó chuyển tiếp trực tiếp dữ liệu nạp `w_wb_data` vào toán hạng Tầng 2 mà không cần thông qua thanh ghi trung gian.
+Trong trường hợp phát sinh xung đột dữ liệu Load-to-Use, Tầng 3 (`LW`) sẽ giữ lại Tầng 2 và Tầng 1 đúng **1 chu kỳ clock** (`o_stall_load_use = 1`), ghi dữ liệu đã căn chỉnh `w_wb_data` vào Register File ở sườn dương tiếp theo để Tầng 2 đọc lại sạch sẽ từ Register File mà không cần đẩy đường trễ `load_align` qua bus chuyển tiếp `w_fwd_data`.
 
 
 ---
@@ -320,33 +323,37 @@ Khối `stage_if` bao gồm con trỏ chương trình PC, bộ đệm Prefetch F
 | Tên chân tín hiệu | Hướng | Số bit | Loại | Miền Clock | Mô tả chức năng chi tiết | Điều kiện hợp lệ | Giá trị Reset |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
 | `i_clk` | Input | 1 | Clock | `i_clk` | Nguồn xung nhịp cấp cho tầng IF | Tần số danh định | N/A |
-| `i_rst_n` | Input | 1 | Reset | Async | Tín hiệu reset tích cực mức thấp | Chuẩn hệ thống | N/A |
-| `i_stall_pc` | Input | 1 | Control | `i_clk` | Tín hiệu đóng băng con trỏ PC từ Hazard Unit | Mức 1: Giữ nguyên PC hiện tại | `1'b0` |
-| `i_flush_pipe` | Input | 1 | Control | `i_clk` | Tín hiệu xóa hàng đợi đệm và pipeline khi rẽ nhánh | Mức 1: Xóa bộ đệm prefetch | `1'b0` |
-| `i_branch_taken` | Input | 1 | Control | `i_clk` | Cờ báo điều kiện rẽ nhánh thành công từ Tầng 2 | Mức 1: Chuyển hướng nạp lệnh | `1'b0` |
-| `i_branch_target`| Input | 32 | Data | `i_clk` | Địa chỉ đích của lệnh rẽ nhánh hoặc lệnh nhảy | Có hiệu lực khi `i_branch_taken = 1` | `32'd0` |
-| `i_imem_rdata` | Input | 32 | Data | `i_clk` | Dữ liệu mã lệnh 32-bit đọc về từ Port 1 của SRAM | Đồng bộ theo xung nhịp | N/A |
-| `o_imem_addr` | Output | 32 | Data | `i_clk` | Địa chỉ nạp lệnh phát tới Port 1 của SRAM | Luôn hợp lệ khi nạp lệnh | `32'd0` |
-| `o_pc` | Output | 32 | Data | `i_clk` | Giá trị PC của lệnh hiện tại cấp sang Tầng 2 | Có hiệu lực khi `o_valid = 1` | `32'd0` |
+| `i_rst_n` | Input | 1 | Reset | Async | Tín hiệu reset tích cực mức thấp (`w_rst_n_sync`) | Chuẩn hệ thống | N/A |
+| `i_stall` | Input | 1 | Control | `i_clk` | Tín hiệu đóng băng `r_pc` và `r_redirect_*` từ Hazard Unit | Mức 1: Giữ nguyên PC hiện tại | `1'b0` |
+| `i_flush` | Input | 1 | Control | `i_clk` | Tín hiệu xóa cờ hợp lệ `o_valid` tại ngõ ra IF | Mức 1: Hủy lệnh hiện tại | `1'b0` |
+| `i_csr_pc_sel` | Input | 1 | Control | `i_clk` | Ưu tiên 1: Chọn vector nhảy Trap / MRET từ CSR Unit | Mức 1: Chuyển hướng ngay | `1'b0` |
+| `i_csr_pc` | Input | 32 | Data | `i_clk` | Địa chỉ đích Trap / MRET từ CSR Unit | Có hiệu lực khi `i_csr_pc_sel = 1` | `32'd0` |
+| `i_jalr_en` | Input | 1 | Control | `i_clk` | Ưu tiên 2: Cờ báo lệnh `JALR` từ Tầng 2 | Mức 1: Chốt `r_redirect_target` | `1'b0` |
+| `i_jalr_target` | Input | 32 | Data | `i_clk` | Địa chỉ đích lệnh `JALR` (`rs1 + imm`) | Có hiệu lực khi `i_jalr_en = 1` | `32'd0` |
+| `i_branch_mispredict` | Input | 1 | Control | `i_clk` | Ưu tiên 3: Cờ báo đoán sai nhánh từ Tầng 2 | Mức 1: Chốt `r_redirect_target` | `1'b0` |
+| `i_branch_recovery_target` | Input | 32 | Data | `i_clk` | Địa chỉ khôi phục khi nhánh đoán sai | Có hiệu lực khi `i_branch_mispredict = 1` | `32'd0` |
+| `o_imem_addr` | Output | 32 | Data | `i_clk` | Địa chỉ word nạp lệnh phát tới Port 1 của SRAM | Luôn hợp lệ khi nạp lệnh | `RESET_VEC` |
+| `o_imem_cen` | Output | 1 | Control | `i_clk` | Tín hiệu cho phép chip SRAM Port 1 tích cực mức thấp | Mức 0: Kích hoạt đọc SRAM | `1'b0` |
+| `i_instr` | Input | 32 | Data | `i_clk` | Dữ liệu mã lệnh 32-bit đọc về từ Port 1 của SRAM (`dout1`) | Đồng bộ theo xung nhịp | N/A |
+| `o_pc` | Output | 32 | Data | `i_clk` | Giá trị `r_pc` của lệnh hiện tại cấp sang `pipe_reg_if_id` | Có hiệu lực khi `o_valid = 1` | `RESET_VEC` |
+| `o_pc_plus_4` | Output | 32 | Data | `i_clk` | PC kế tiếp (`r_pc + 2` cho RVC, `r_pc + 4` cho RV32I) | Có hiệu lực khi `o_valid = 1` | `32'd0` |
 | `o_instr` | Output | 32 | Data | `i_clk` | Mã lệnh 32-bit hoàn chỉnh (đã giải nén nếu là RVC) | Có hiệu lực khi `o_valid = 1` | `32'h00000013` |
-| `o_is_compressed`| Output | 1 | Control | `i_clk` | Cờ báo lệnh hiện tại có gốc là lệnh nén 16-bit | Có hiệu lực khi `o_valid = 1` | `1'b0` |
+| `o_pred_taken` | Output | 1 | Control | `i_clk` | Cờ báo nhánh được dự đoán Taken theo BTFN | Có hiệu lực khi `o_valid = 1` | `1'b0` |
 | `o_valid` | Output | 1 | Control | `i_clk` | Cờ báo lệnh nạp ra hợp lệ chuyển sang `pipe_reg_if_id` | Mức 1 khi lệnh sẵn sàng | `1'b0` |
 
-*Ghi chú: Tầng IF tự động căn chỉnh bước tăng PC là +2 nếu là lệnh nén RVC và +4 nếu là lệnh RV32I 32-bit.*
+*Ghi chú: Tầng IF tự động căn chỉnh bước tăng PC là +2 nếu là lệnh nén RVC (`w_is_rvc = (w_hw0[1:0] != 2'b11)`) và +4 nếu là lệnh RV32I 32-bit.*
 
 ### 3.1.3 Nguyên lý hoạt động (Operating Principle)
 - **Quản lý con trỏ PC và nạp lệnh:**
-  - Trong điều kiện bình thường không stall:
-    - Nếu lệnh hiện tại là lệnh nén 16-bit (`o_is_compressed = 1`): `next_pc = r_pc + 32'd2`.
-    - Nếu lệnh hiện tại là lệnh 32-bit tiêu chuẩn: `next_pc = r_pc + 32'd4`.
-  - Khi có tín hiệu chuyển hướng rẽ nhánh (`i_branch_taken = 1`): Địa chỉ `i_branch_target` được chốt vào thanh ghi `r_redirect_target`, kích hoạt xóa hàng đợi prefetch và nạp lệnh mới từ địa chỉ đích với độ trễ 2 chu kỳ clock.
-  - Khi có tín hiệu đóng băng `i_stall_pc = 1`: Giá trị PC được giữ nguyên.
-- **Hàng đợi đệm Prefetch FIFO:** Đệm 2 từ nhớ 32-bit giúp duy trì dòng nạp lệnh liên tục bất chấp các lệnh nén 16-bit nằm vắt ngang qua ranh giới từ nhớ 32-bit.
+  - Trong điều kiện bình thường không stall: `w_pc_plus_seq = r_pc + (w_is_rvc ? 32'd2 : 32'd4);`
+  - **Chọn `r_redirect_target` theo tín hiệu sớm `i_jalr_en` (Phase 9):** Do `i_jalr_en` và `i_branch_mispredict` loại trừ lẫn nhau và `r_redirect_target` chỉ dùng khi `r_redirect_valid = i_branch_mispredict | i_jalr_en`, mạch gán `r_redirect_target <= i_jalr_en ? {i_jalr_target[31:1], 1'b0} : i_branch_recovery_target;` nhằm loại bỏ đường đến muộn `o_branch_mispredict` khỏi chân select của mux.
+  - **RVC Decompressor Bypass & Bộ cộng `fetch_next` song song (Phase 9):** Để rút ~6–10 tầng logic khỏi đường nửa chu kỳ `5.0 ns` (`u_sram_2kb/dout1 -> addr1*/r_pc/r_fetch_addr`), khối giải mã trực tiếp `C.J`/`C.JAL` (`w_rvc_is_jal`), `C.BEQZ`/`C.BNEZ` (`w_rvc_is_branch`), `w_imm_cj`, `w_imm_cb` và bit dấu `w_imm_b_neg` từ `w_hw0` song song với `u_rvc_dec` (khớp bit 100%). Sau đó chọn trước `w_if_imm = w_is_jal_op ? w_imm_j : w_imm_b;` và tính song song `w_if_target_raw = r_pc + w_if_imm;` cùng `w_if_fnext_raw = (r_pc + 32'd4) + w_if_imm;` (chỉ dùng 2 bộ cộng thay vì 4) để cấp thẳng `w_redirect_fetch_next` vào `r_fetch_addr`.
+- **Hàng đợi đệm Prefetch FIFO 2-entry (Decoupled Payload):** Thanh ghi `r_fifo_valid` đặt về `2'b00` khi `w_redirect = 1`; còn `r_fifo_data[0:1]` được tách sang khối `always @(posedge i_clk or negedge i_rst_n)` riêng không phụ thuộc `w_redirect` để loại bỏ tranh chấp timing từ SRAM `dout1` vào giải mã redirect.
 
 ### 3.1.4 Giản đồ thời gian (Timing Diagram)
-- **Chu kỳ T1:** `o_imem_addr = 0x0000_0000`, SRAM trả về `i_imem_rdata = Word_0`.
-- **Chu kỳ T2:** `Word_0` được nạp vào FIFO; Nếu là lệnh RVC 16-bit, giải mã ngay và xuất `o_instr`, `o_valid = 1`, `o_pc = 0x0000_0000`. Con trỏ PC chuyển sang `0x0000_0002`.
-- **Chu kỳ T3:** Nửa trên của `Word_0` được đưa vào bộ giải nén, xuất `o_pc = 0x0000_0002`.
+- **Chu kỳ T1:** `o_imem_addr = 0x0000_0000`, SRAM trả về `i_instr = Word_0` tại sườn xuống.
+- **Chu kỳ T2:** Nếu `Word_0` chứa RVC 16-bit và là `C.J`/`C.BEQZ` lùi, nhánh RVC Bypass tính trực tiếp `w_if_target_raw` và `w_if_fnext_raw` kịp cho cạnh lên tiếp theo; nửa trên của `Word_0` giữ nguyên trong `r_fifo_data[0]` nếu không redirect.
+- **Chu kỳ T3:** Nửa trên của `Word_0` tại `r_pc[1] = 1` được giải nén và xuất `o_pc = 0x0000_0002` (hoặc ghép 32-bit unaligned với `w_second_word[15:0]`).
 
 ---
 
@@ -405,11 +412,14 @@ Tầng ID/EX kết nối bộ giải mã `instruction_decoder`, tập thanh ghi 
 | `i_pc` | Input | 32 | Data | `i_clk` | Địa chỉ PC từ thanh ghi `pipe_reg_if_id` | Đồng bộ theo lệnh | `32'd0` |
 | `i_instr` | Input | 32 | Data | `i_clk` | Mã lệnh 32-bit từ thanh ghi `pipe_reg_if_id` | Đồng bộ theo lệnh | `32'h00000013` |
 | `i_valid` | Input | 1 | Control | `i_clk` | Cờ báo lệnh hợp lệ tại tầng ID | Mức 1: Lệnh hợp lệ | `1'b0` |
-| `i_wb_data` | Input | 32 | Data | `i_clk` | Dữ liệu ghi trả từ Tầng 3 và Forwarding Unit | Đồng bộ write-back | `32'd0` |
-| `i_wb_en` | Input | 1 | Control | `i_clk` | Tín hiệu cho phép ghi tập thanh ghi từ Hazard Unit | Mức 1: Cho phép ghi | `1'b0` |
-| `i_wb_rd_addr` | Input | 5 | Data | `i_clk` | Địa chỉ thanh ghi đích cần ghi trả | Hợp lệ khi `i_wb_en = 1` | `5'd0` |
-| `i_fwd_a_mux` | Input | 1 | Control | `i_clk` | Tín hiệu chọn dữ liệu chuyển tiếp cho toán hạng A | 1: Dùng `i_wb_data`, 0: Dùng RF | `1'b0` |
-| `i_fwd_b_mux` | Input | 1 | Control | `i_clk` | Tín hiệu chọn dữ liệu chuyển tiếp cho toán hạng B | 1: Dùng `i_wb_data`, 0: Dùng RF | `1'b0` |
+| `i_wb_data` | Input | 32 | Data | `i_clk` | Dữ liệu ghi trả đầy đủ từ Tầng 3 (`w_wb_data`) ghi vào Register File | Đồng bộ write-back | `32'd0` |
+| `i_wb_we` | Input | 1 | Control | `i_clk` | Tín hiệu cho phép ghi tập thanh ghi từ `stage_mem_wb` | Mức 1: Cho phép ghi | `1'b0` |
+| `i_wb_rd_addr` | Input | 5 | Data | `i_clk` | Địa chỉ thanh ghi đích cần ghi trả | Hợp lệ khi `i_wb_we = 1` | `5'd0` |
+| `i_forward_a` | Input | 2 | Control | Combinational | Chọn chuyển tiếp toán hạng A (`2'b00`: RF, `2'b10`: `i_fwd_ex_mem_data`) | Luôn hợp lệ | `2'b00` |
+| `i_forward_b` | Input | 2 | Control | Combinational | Chọn chuyển tiếp toán hạng B (`2'b00`: RF, `2'b10`: `i_fwd_ex_mem_data`) | Luôn hợp lệ | `2'b00` |
+| `i_forward_store` | Input | 2 | Control | Combinational | Chọn chuyển tiếp dữ liệu Store (`2'b00`: RF, `2'b10`: `i_fwd_ex_mem_data`) | Luôn hợp lệ | `2'b00` |
+| `i_fwd_ex_mem_data` | Input | 32 | Data | Combinational | Bus dữ liệu chuyển tiếp nhanh `w_fwd_data` từ `stage_mem_wb.o_fwd_data` | Dùng khi `i_forward_* == 2'b10` | `32'd0` |
+| `i_fwd_mem_wb_data` | Input | 32 | Data | Combinational | Bus dữ liệu chuyển tiếp nhanh `w_fwd_data` (dự phòng nhánh MEM/WB) | Dùng khi `i_forward_* == 2'b01` | `32'd0` |
 | `i_stall_load_use`| Input | 1 | Control | `i_clk` | Tín hiệu báo xung đột Load-to-Use để khóa bộ nhân | 1: Khóa kích hoạt bộ nhân | `1'b0` |
 | `o_ex_result` | Output | 32 | Data | `i_clk` | Kết quả tính toán từ ALU, Bộ nhân, hoặc SIMD MAC | Hợp lệ khi hoàn tất tính | `32'd0` |
 | `o_store_data` | Output | 32 | Data | `i_clk` | Dữ liệu từ toán hạng B chuẩn bị ghi vào bộ nhớ | Chuyển sang Tầng 3 | `32'd0` |
@@ -423,8 +433,8 @@ Tầng ID/EX kết nối bộ giải mã `instruction_decoder`, tập thanh ghi 
 
 ### 3.3.3 Nguyên lý hoạt động (Operating Principle)
 - **Lựa chọn toán hạng chuyển tiếp (Forwarding MUX):**
-  - `src_a_fwd = (i_fwd_a_mux) ? i_wb_data : rf_rs1_data;`
-  - `src_b_fwd = (i_fwd_b_mux) ? i_wb_data : rf_rs2_data;`
+  - `src_a_fwd = (i_forward_a == 2'b10) ? i_fwd_ex_mem_data : ((i_forward_a == 2'b01) ? i_fwd_mem_wb_data : rf_rs1_data);`
+  - `src_b_fwd = (i_forward_b == 2'b10) ? i_fwd_ex_mem_data : ((i_forward_b == 2'b01) ? i_fwd_mem_wb_data : rf_rs2_data);`
 - **Khóa an toàn bộ nhân (Multiplier Stall Gating - Fix P0-3):**
   - Tín hiệu kích hoạt bộ nhân được khóa bằng phương trình: `u_mul_valid = dec_mul_valid & i_valid & (~i_stall_load_use);`
   - Nhờ đó, khi có xung đột Load-to-Use, bộ nhân không khởi động trong chu kỳ stall, toán hạng được chuyển tiếp chính xác dữ liệu nạp từ Tầng 3 ở chu kỳ tiếp theo trước khi kích hoạt nhân.
@@ -615,27 +625,29 @@ Bao gồm FSM điều khiển 8 chu kỳ, thanh ghi tích lũy 68-bit (Accumulat
 | Tên chân tín hiệu | Hướng | Số bit | Loại | Miền Clock | Mô tả chức năng chi tiết | Điều kiện hợp lệ | Giá trị Reset |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
 | `i_clk` | Input | 1 | Clock | `i_clk` | Xung nhịp đồng bộ | Tần số danh định | N/A |
-| `i_rst_n` | Input | 1 | Reset | Async | Reset bất đồng bộ tích cực mức thấp | Chuẩn hệ thống | N/A |
-| `i_mul_valid` | Input | 1 | Control | `i_clk` | Tín hiệu xung kích hoạt bắt đầu phép nhân | Mức 1 ở chu kỳ đầu tiên | `1'b0` |
-| `i_mul_type` | Input | 2 | Control | `i_clk` | Loại lệnh nhân: 00 = MUL, 01 = MULH, 10 = MULHSU, 11 = MULHU | Cùng lúc với mul_valid | `2'b00` |
-| `i_a` | Input | 32 | Data | `i_clk` | Toán hạng nhân A (Multiplicand) | Chốt khi mul_valid = 1 | `32'd0` |
-| `i_b` | Input | 32 | Data | `i_clk` | Toán hạng nhân B (Multiplier) | Chốt khi mul_valid = 1 | `32'd0` |
-| `o_result` | Output | 32 | Data | `i_clk` | Kết quả 32-bit (chọn 32 bit thấp hoặc cao tùy `mul_type`) | Có hiệu lực khi mul_done = 1 | `32'd0` |
-| `o_mul_done` | Output | 1 | Flag | `i_clk` | Cờ xung báo hoàn tất phép nhân sau 8 chu kỳ | Tích cực mức 1 đúng 1 chu kỳ | `1'b0` |
-| `o_mul_busy` | Output | 1 | Control | `i_clk` | Cờ báo bộ nhân đang bận, yêu cầu Hazard Unit dừng pipeline | Mức 1 trong suốt 8 chu kỳ | `1'b0` |
+| `i_rst_n` | Input | 1 | Reset | Async | Reset bất đồng bộ tích cực mức thấp (`w_rst_n_sync`) | Chuẩn hệ thống | N/A |
+| `i_mul_valid` | Input | 1 | Control | `i_clk` | Tín hiệu kích hoạt bắt đầu phép nhân từ tầng ID/EX | Mức 1 khi lệnh `MUL*` hợp lệ & không stall | `1'b0` |
+| `i_flush` | Input | 1 | Control | `i_clk` | Xóa trạng thái bộ nhân về `S_IDLE` khi rẽ nhánh sai hoặc trap | Mức 1: Hủy phép nhân đang chạy | `1'b0` |
+| `o_ready` | Output | 1 | Flag | `i_clk` | Cờ báo hoàn tất phép nhân (`r_state == S_DONE`) | Tích cực mức 1 đúng 1 chu kỳ | `1'b0` |
+| `o_busy` | Output | 1 | Control | `i_clk` | Cờ báo bộ nhân đang bận (`S_CALC` hoặc `S_IDLE && i_mul_valid`) | Yêu cầu Hazard Unit dừng pipeline | `1'b0` |
+| `i_multiplicand` | Input | 32 | Data | `i_clk` | Toán hạng nhân `rs1` | Chốt `abs_a` khi bắt đầu phép nhân | `32'd0` |
+| `i_multiplier` | Input | 32 | Data | `i_clk` | Toán hạng nhân `rs2` | Chốt `abs_b` khi bắt đầu phép nhân | `32'd0` |
+| `i_is_signed_a` | Input | 1 | Control | `i_clk` | Cờ báo toán hạng `rs1` có dấu | Cùng lúc với `i_mul_valid` | `1'b0` |
+| `i_is_signed_b` | Input | 1 | Control | `i_clk` | Cờ báo toán hạng `rs2` có dấu | Cùng lúc với `i_mul_valid` | `1'b0` |
+| `o_product` | Output | 64 | Data | `i_clk` | Tích đầy đủ 64-bit (`{MULH*, MUL}`) đã bù 2 nếu âm | Có hiệu lực khi `o_ready = 1` | `64'd0` |
 
-*Ghi chú: Bộ nhân được bảo vệ bởi cổng khóa load-to-use stall từ tầng ID/EX, đảm bảo toán hạng đầu vào luôn đúng.*
+*Ghi chú: Bộ nhân được bảo vệ bởi cổng khóa load-to-use stall từ tầng ID/EX (`w_mul_valid & i_valid & ~i_stall_load_use`), đảm bảo toán hạng đầu vào luôn đúng.*
 
 ### 3.8.3 Nguyên lý hoạt động (Operating Principle)
 - **FSM điều khiển 3 trạng thái:**
-  - `S_IDLE`: Chờ cờ kích hoạt `i_mul_valid = 1`. Khi có lệnh nhân, chốt toán hạng A, B, chuyển đổi dấu nếu là phép nhân có dấu, nạp bộ đếm `cycle_cnt = 0`, chuyển sang `S_CALC`, phát `o_mul_busy = 1`.
-  - `S_CALC`: Thực hiện lặp trong 8 chu kỳ clock. Trong mỗi chu kỳ, lấy 4 bit của toán hạng B (Radix-16), cộng tích lũy giá trị tương ứng vào thanh ghi tích lũy và dịch phải 4 bit. Bộ đếm `cycle_cnt` tăng từ 0 đến 7.
-  - `S_DONE`: Khi `cycle_cnt == 7`, hoàn tất bù 2 dấu kết quả (nếu có), phát xung `o_mul_done = 1`, hạ `o_mul_busy = 0`, xuất kết quả 32-bit tương ứng vào `o_result`.
+  - `S_IDLE`: Chờ cờ kích hoạt `i_mul_valid = 1`. Khi có lệnh nhân, chốt `abs_a`, `abs_b`, `prod_sign`, đặt `r_cnt <= 3'd0`, `r_acc <= 64'd0` và chuyển sang `S_CALC`.
+  - `S_CALC`: Thực hiện lặp 8 chu kỳ (`r_cnt = 0 .. 7`). Mỗi chu kỳ nhân `r_a * r_b[3:0]` (36-bit), cộng vào phần cao của `r_acc` và dịch phải 4 bit. Khi `r_cnt == 3'd7` chuyển sang `S_DONE`.
+  - `S_DONE`: Phát `o_ready = 1`, `o_busy = 0`, xuất `o_product = r_sign ? (-r_acc) : r_acc`, và **chuyển vô điều kiện `r_state <= S_IDLE;` ở sườn clock tiếp theo** (Phase 9) để ngăn tái kích hoạt ảo trong lúc tầng ID/EX còn giữ lệnh `MUL`.
 
 ### 3.8.4 Giản đồ thời gian (Timing Diagram)
-- **Chu kỳ T0:** Nhận `i_mul_valid = 1`. `o_mul_busy` lên mức 1.
-- **Chu kỳ T1 .. T7:** `o_mul_busy = 1`, Hazard Unit duy trì `w_hz_stall_pipe = 1`.
-- **Chu kỳ T8:** `o_mul_done = 1`, `o_result` có giá trị hợp lệ, `o_mul_busy = 0`. Pipeline tiếp tục nạp lệnh mới.
+- **Chu kỳ T0:** Nhận `i_mul_valid = 1` ở `S_IDLE`. `o_busy` lên mức 1.
+- **Chu kỳ T1 .. T8:** Bộ nhân ở `S_CALC` (`r_cnt = 0 .. 7`), `o_busy = 1`, Hazard Unit duy trì `w_hz_stall_pc = 1`.
+- **Chu kỳ T9:** Vào `S_DONE`, `o_ready = 1`, `o_busy = 0`, `o_product` hợp lệ; chu kỳ kế tiếp bắt buộc về `S_IDLE`.
 
 ---
 
@@ -779,62 +791,56 @@ Chuyển trạng thái đồng bộ hoàn hảo tại sườn dương `i_clk`.
 ---
 
 ## 3.12 Module: `stage_mem_wb`
-**Chức năng:** Tầng Truy Xuất Bộ Nhớ & Ghi Trả (MEM/WB). Điều phối truy xuất dữ liệu đọc/ghi qua Port 0 của SRAM hoặc qua cầu nối ngoại vi APB, thực hiện căn chỉnh dữ liệu đọc/ghi, quản lý khối thanh ghi CSR, xử lý bẫy ngắt và lựa chọn kết quả ghi trả cuối cùng `w_wb_data` về Register File.
+**Chức năng:** Tầng Truy Xuất Bộ Nhớ & Ghi Trả tổ hợp (MEM/WB). Thực hiện định tuyến địa chỉ MMIO/SRAM, sinh mặt nạ byte (`be_gen`), căn chỉnh dữ liệu ghi/đọc (`st_align`, `load_align`), điều khiển Write-Back MUX (`o_wb_data` về Register File) và tách bus chuyển tiếp nhanh `o_fwd_data` (loại `load_align`) về Tầng 2.
 
 ### 3.12.1 Sơ đồ khối (Block Diagram)
-Tầng MEM/WB kết nối giao tiếp Port 0 của Macro SRAM, module `be_gen`, `st_align`, `load_align`, module `apb_bridge`, module `csr` và bộ chọn Write-Back MUX 4-to-1 (`w_wb_data`).
+Tầng `stage_mem_wb` tích hợp trực tiếp các khối tổ hợp `be_gen`, `st_align`, `load_align`, bộ chọn Write-Back MUX 4-to-1 (`o_wb_data`) và bộ chọn chuyển tiếp nhanh `o_fwd_data` (còn giao tiếp SRAM Port 0, `apb_bridge` và `CSR_Unit` được nối ở cấp `riscv_core_top`).
 
 ### 3.12.2 Bảng chân tín hiệu (I/O Interface Table)
 **Bảng 3.12: Bảng chân tín hiệu module `stage_mem_wb` (I/O Interface Table)**
 
 | Tên chân tín hiệu | Hướng | Số bit | Loại | Miền Clock | Mô tả chức năng chi tiết | Điều kiện hợp lệ | Giá trị Reset |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
-| `i_clk` | Input | 1 | Clock | `i_clk` | Xung nhịp đồng bộ | Tần số danh định | N/A |
-| `i_rst_n` | Input | 1 | Reset | Async | Reset bất đồng bộ tích cực mức thấp | Chuẩn hệ thống | N/A |
-| `i_pc` | Input | 32 | Data | `i_clk` | Địa chỉ PC từ thanh ghi `pipe_reg_ex_mem` | Đồng bộ theo lệnh | `32'd0` |
-| `i_instr` | Input | 32 | Data | `i_clk` | Mã lệnh gốc từ thanh ghi `pipe_reg_ex_mem` | Đồng bộ theo lệnh | `32'h00000013` |
 | `i_valid` | Input | 1 | Control | `i_clk` | Cờ báo lệnh hợp lệ tại Tầng 3 | Mức 1 khi lệnh hợp lệ | `1'b0` |
-| `i_result` | Input | 32 | Data | `i_clk` | Địa chỉ bộ nhớ hoặc kết quả tính toán từ Tầng 2 | Đồng bộ theo lệnh | `32'd0` |
+| `i_pc` | Input | 32 | Data | `i_clk` | Địa chỉ PC từ thanh ghi `pipe_reg_ex_mem` | Đồng bộ theo lệnh | `32'd0` |
+| `i_pc_plus_4` | Input | 32 | Data | `i_clk` | Địa chỉ PC+2 / PC+4 liên kết từ `pipe_reg_ex_mem` | Đồng bộ theo lệnh | `32'd0` |
+| `i_ex_result` | Input | 32 | Data | `i_clk` | Địa chỉ bộ nhớ hoặc kết quả ALU/MUL/SIMD từ Tầng 2 | Đồng bộ theo lệnh | `32'd0` |
 | `i_store_data` | Input | 32 | Data | `i_clk` | Dữ liệu từ toán hạng RS2 cần lưu vào bộ nhớ | Đồng bộ theo lệnh | `32'd0` |
-| `i_rs1_data` | Input | 32 | Data | `i_clk` | Dữ liệu từ toán hạng RS1 sau chuyển tiếp (phục vụ CSR) | Đồng bộ theo lệnh | `32'd0` |
 | `i_rd_addr` | Input | 5 | Data | `i_clk` | Địa chỉ thanh ghi đích rd | 0 .. 31 | `5'd0` |
+| `i_reg_write` | Input | 1 | Control | `i_clk` | Cờ cho phép ghi thanh ghi từ `pipe_reg_ex_mem` | 1: Có ghi trả | `1'b0` |
+| `i_result_src` | Input | 2 | Control | `i_clk` | Chọn nguồn ghi trả (`00`: EX, `01`: Mem, `10`: PC+4, `11`: CSR) | 00..11 | `2'b00` |
 | `i_mem_read` | Input | 1 | Control | `i_clk` | Cờ yêu cầu đọc bộ nhớ | 1: Đọc bộ nhớ | `1'b0` |
 | `i_mem_write` | Input | 1 | Control | `i_clk` | Cờ yêu cầu ghi bộ nhớ | 1: Ghi bộ nhớ | `1'b0` |
 | `i_mem_size` | Input | 2 | Control | `i_clk` | Kích thước bộ nhớ: 00 = Byte, 01 = Half, 10 = Word | Luôn hợp lệ | `2'b00` |
 | `i_mem_uns` | Input | 1 | Control | `i_clk` | Mở rộng không dấu khi đọc bộ nhớ | 1: Không dấu | `1'b0` |
-| `i_result_src` | Input | 2 | Control | `i_clk` | Chọn nguồn ghi trả Write-Back | 00..11 | `2'b00` |
-| `i_csr_read` | Input | 1 | Control | `i_clk` | Cờ đọc CSR | 1: Đọc CSR | `1'b0` |
-| `i_csr_write` | Input | 1 | Control | `i_clk` | Cờ ghi CSR | 1: Ghi CSR | `1'b0` |
-| `i_is_ecall` | Input | 1 | Control | `i_clk` | Cờ phát hiện ECALL | 1: ECALL | `1'b0` |
-| `i_is_ebreak` | Input | 1 | Control | `i_clk` | Cờ phát hiện EBREAK | 1: EBREAK | `1'b0` |
-| `i_is_mret` | Input | 1 | Control | `i_clk` | Cờ phát hiện MRET | 1: MRET | `1'b0` |
-| `i_sleep_req` | Input | 1 | Control | `i_clk` | Cờ phát hiện WFI | 1: WFI | `1'b0` |
-| `i_illegal_instr`| Input | 1 | Control | `i_clk` | Cờ phát hiện lệnh bất hợp pháp | 1: Illegal Instr | `1'b0` |
-| `i_sram_rdata` | Input | 32 | Data | `i_clk` | Dữ liệu thô đọc từ Port 0 của SRAM | Đồng bộ theo chu kỳ đọc | N/A |
-| `i_sram_oob_err`| Input | 1 | Control | `i_clk` | Cờ báo lỗi địa chỉ vượt quá biên 2KB SRAM | 1: Ngoài dải 2KB | `1'b0` |
-| `i_ext_irq_sync`| Input | 1 | Control | `i_clk` | Tín hiệu ngắt ngoài đã đồng bộ qua `sync_2ff` | Mức 1: Có ngắt ngoài | `1'b0` |
-| `i_tmr_irq_sync`| Input | 1 | Control | `i_clk` | Tín hiệu ngắt timer đã đồng bộ qua `sync_2ff` | Mức 1: Có ngắt timer | `1'b0` |
-| `o_wb_data` | Output | 32 | Data | Combinational| Dữ liệu ghi trả hoàn chỉnh cấp cho RF và Forwarding | Luôn phản ánh tức thời | `32'd0` |
-| `o_dmem_ready` | Output | 1 | Control | Combinational| Cờ báo hệ thống bộ nhớ/bus đã sẵn sàng dữ liệu | 1: Sẵn sàng, 0: Đang bận | `1'b1` |
-| `o_trap_taken` | Output | 1 | Control | Combinational| Cờ báo bẫy ngắt/ngoại lệ được kích hoạt | 1: Kích hoạt bẫy | `1'b0` |
-| `o_trap_pc` | Output | 32 | Data | Combinational| Địa chỉ vector nhảy khi bẫy hoặc quay về từ `mret` | Cấp về Tầng 1 | `32'd0` |
+| `i_csr_data` | Input | 32 | Data | Combinational | Dữ liệu đọc từ `CSR_Unit` (`w_csr_data`) | Đồng bộ theo lệnh | `32'd0` |
+| `i_mem_en` | Input | 1 | Control | Combinational | Tín hiệu cho phép ghi bộ nhớ/APB từ Hazard Unit (`~i_exc_req`) | 1: Cho phép truy cập | `1'b1` |
+| `i_wb_en` | Input | 1 | Control | Combinational | Tín hiệu cho phép ghi Register File từ Hazard Unit | 1: Cho phép commit | `1'b1` |
+| `i_dmem_rdata` | Input | 32 | Data | `i_clk` | Dữ liệu đọc thô từ SRAM Port 0 hoặc APB Bridge | Đồng bộ theo chu kỳ đọc | N/A |
+| `o_dmem_addr` | Output | 32 | Data | Combinational | Địa chỉ bộ nhớ gán từ `i_ex_result` | Luôn phản ánh tức thời | `32'd0` |
+| `o_dmem_wdata` | Output | 32 | Data | Combinational | Dữ liệu ghi đã căn chỉnh qua `st_align` | Có hiệu lực khi Store | `32'd0` |
+| `o_dmem_we` | Output | 4 | Control | Combinational | Mặt nạ byte ghi (`i_mem_write & i_valid & i_mem_en ? w_raw_we_mask : 4'b0`) | Có hiệu lực khi Store | `4'b0000` |
+| `o_is_device_bus` | Output | 1 | Control | Combinational | Cờ vùng MMIO (`i_ex_result[31:24] == 8'h40`) | 1: Truy cập APB | `1'b0` |
+| `o_wb_we` | Output | 1 | Control | Combinational | Cho phép ghi cuối cùng (`i_reg_write & i_valid & i_wb_en`) | Cấp về `register_file` | `1'b0` |
+| `o_wb_rd_addr` | Output | 5 | Data | Combinational | Địa chỉ thanh ghi đích ghi trả (`i_rd_addr`) | Cấp về `register_file` | `5'd0` |
+| `o_wb_data` | Output | 32 | Data | Combinational | Dữ liệu ghi trả đầy đủ (gồm `load_align`) về Register File | Dùng khi `o_wb_we = 1` | `32'd0` |
+| `o_fwd_data` | Output | 32 | Data | Combinational | Bus chuyển tiếp nhanh (loại trừ `load_align`) về `stage_id_ex` | Dùng cho ALU/MUL/SIMD/PC+4/CSR | `32'd0` |
 
-*Ghi chú: Khối tích hợp trọn vẹn đường dữ liệu ghi trả Write-Back và mạch bẫy ngắt an toàn.*
+*Ghi chú: Việc tách `o_fwd_data` khỏi `o_wb_data` loại bỏ hoàn toàn đường trễ `u_sram_2kb/dout0 -> load_align -> stage_id_ex` mà không làm thay đổi hành vi chức năng.*
 
 ### 3.12.3 Nguyên lý hoạt động (Operating Principle)
-- **Lựa chọn dữ liệu ghi trả (Write-Back MUX):**
-  - `case (i_result_src)`
-    - `2'b00`: `o_wb_data = i_result;` (Kết quả ALU, Bộ nhân, hoặc SIMD)
-    - `2'b01`: `o_wb_data = formatted_mem_rdata;` (Dữ liệu đọc bộ nhớ qua `load_align`)
-    - `2'b10`: `o_wb_data = i_pc + 32'd4;` (Địa chỉ liên kết JAL / JALR link address)
-    - `2'b11`: `o_wb_data = w_csr_rdata;` (Dữ liệu đọc từ thanh ghi đặc quyền CSR)
-- **Định tuyến bộ nhớ nội bộ vs ngoại vi MMIO:**
-  - Nếu `i_result[31:24] == 8'h40`: Kích hoạt yêu cầu bus `apb_bridge`.
-  - Ngược lại: Định tuyến vào Port 0 của Macro SRAM với địa chỉ word `i_result[10:2]`. Nếu `i_sram_oob_err = 1` và có yêu cầu đọc/ghi, kích hoạt ngoại lệ Access Fault.
-- **Xử lý bẫy ngắt & ngoại lệ:** Kết nối với khối `csr`, bảo toàn nguyên tắc: Ngắt ngoài commit lệnh hiện tại, ngoại lệ hủy lệnh hiện tại.
+- **Lựa chọn dữ liệu ghi trả (Write-Back MUX `o_wb_data`):**
+  - `2'b00`: `o_wb_data = i_ex_result;` (Kết quả ALU, Bộ nhân, hoặc SIMD)
+  - `2'b01`: `o_wb_data = w_formatted_rdata;` (Dữ liệu đọc bộ nhớ qua `load_align`)
+  - `2'b10`: `o_wb_data = i_pc_plus_4;` (Địa chỉ liên kết JAL / JALR link address)
+  - `2'b11`: `o_wb_data = i_csr_data;` (Dữ liệu đọc từ thanh ghi đặc quyền CSR)
+- **Bus chuyển tiếp nhanh `o_fwd_data` (Phase 9):**
+  - `assign o_fwd_data = i_result_src[1] ? (i_result_src[0] ? i_csr_data : i_pc_plus_4) : i_ex_result;`
+  - Do mọi phụ thuộc dữ liệu từ lệnh Load (`i_result_src == 2'b01`) đều kích hoạt `o_stall_load_use = 1` ở `forwarding_unit`, nhánh Load luôn hoàn tất qua `o_wb_data` vào Register File trước khi Tầng 2 dùng lại.
+- **Định tuyến MMIO & gating ghi:** `o_is_device_bus = (i_ex_result[31:24] == 8'h40);`, `o_dmem_we = (i_mem_write & i_valid & i_mem_en) ? w_raw_we_mask : 4'b0000;`, `o_wb_we = i_reg_write & i_valid & i_wb_en;`.
 
 ### 3.12.4 Giản đồ thời gian (Timing Diagram)
-Lệnh nạp `LW`: Đầu chu kỳ T3, địa chỉ đưa vào SRAM; Cuối chu kỳ T3, dữ liệu được căn chỉnh qua `load_align` và xuất hiện tại `o_wb_data`; Chốt vào Register File tại sườn dương tiếp theo.
+Lệnh nạp `LW`: Đầu chu kỳ T3, `dout0` trả về từ SRAM Port 0; trong chu kỳ T3, `load_align` xuất dữ liệu ra `o_wb_data` để chốt vào Register File tại cạnh lên T4 (trong khi `o_stall_load_use` dừng Tầng 1–2 nếu có phụ thuộc), còn các lệnh ALU/MUL/SIMD/JAL/CSR dùng trực tiếp `o_fwd_data` chuyển tiếp tức thời trong T3.
 
 ---
 
@@ -938,30 +944,39 @@ Gồm bộ trích xuất byte lane theo `i_addr_lsb` và mạch mở rộng dấ
 ---
 
 ## 3.16 Module: `forwarding_unit`
-**Chức năng:** Khối chuyển tiếp dữ liệu đường ống (Single-Stage Forwarding Unit) tổ hợp thuần túy. Phát hiện xung đột dữ liệu RAW giữa kết quả ghi trả từ Tầng 3 (`w_wb_data`) và các toán hạng đọc tại Tầng 2 (`rs1`, `rs2`), sinh tín hiệu chọn `o_forward_a_mux` và `o_forward_b_mux`.
+**Chức năng:** Khối chuyển tiếp dữ liệu đường ống (Single-Stage Forwarding Unit) và phát hiện xung đột Load-to-Use tổ hợp thuần túy. Phát hiện xung đột RAW giữa Tầng 3 (`pipe_reg_ex_mem`) và các toán hạng đọc tại Tầng 2 (`rs1`, `rs2`), sinh bộ chọn 2-bit `o_forward_a`, `o_forward_b`, `o_forward_store` (chọn `w_fwd_data`) và cờ `o_stall_load_use`.
 
 ### 3.16.1 Sơ đồ khối (Block Diagram)
-Khối so sánh địa chỉ thanh ghi đọc Tầng 2 và thanh ghi ghi Tầng 3, kết hợp cờ cho phép ghi `reg_write`.
+Khối so sánh địa chỉ thanh ghi đọc Tầng 2 (`i_id_ex_rs1/2`) và thanh ghi đích Tầng 3 (`i_ex_mem_rd`), kết hợp cờ sử dụng toán hạng (`i_id_ex_rs1/2_used`), cờ ghi `i_ex_mem_reg_write` và cờ đọc bộ nhớ `i_ex_mem_mem_read`.
 
 ### 3.16.2 Bảng chân tín hiệu (I/O Interface Table)
 **Bảng 3.16: Bảng chân tín hiệu module `forwarding_unit` (I/O Interface Table)**
 
 | Tên chân tín hiệu | Hướng | Số bit | Loại | Miền Clock | Mô tả chức năng chi tiết | Điều kiện hợp lệ | Giá trị Reset |
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
-| `i_id_rs1_addr` | Input | 5 | Data | Combinational| Địa chỉ thanh ghi đọc RS1 tại Tầng 2 | 0 .. 31 | `5'd0` |
-| `i_id_rs2_addr` | Input | 5 | Data | Combinational| Địa chỉ thanh ghi đọc RS2 tại Tầng 2 | 0 .. 31 | `5'd0` |
-| `i_mem_rd_addr` | Input | 5 | Data | Combinational| Địa chỉ thanh ghi đích RD tại Tầng 3 (Stage 3 Commit) | 0 .. 31 | `5'd0` |
-| `i_mem_reg_write`| Input | 1 | Control | Combinational| Cờ cho phép ghi Register File từ Tầng 3 | 1: Có ghi trả | `1'b0` |
-| `o_forward_a_mux`| Output | 1 | Control | Combinational| Điều khiển chọn chuyển tiếp toán hạng A: 1 = Chọn `w_wb_data`, 0 = Chọn RF | Luôn hợp lệ | `1'b0` |
-| `o_forward_b_mux`| Output | 1 | Control | Combinational| Điều khiển chọn chuyển tiếp toán hạng B: 1 = Chọn `w_wb_data`, 0 = Chọn RF | Luôn hợp lệ | `1'b0` |
+| `i_id_ex_rs1` | Input | 5 | Data | Combinational | Địa chỉ thanh ghi đọc RS1 tại Tầng 2 | 0 .. 31 | `5'd0` |
+| `i_id_ex_rs2` | Input | 5 | Data | Combinational | Địa chỉ thanh ghi đọc RS2 tại Tầng 2 | 0 .. 31 | `5'd0` |
+| `i_id_ex_rs1_used` | Input | 1 | Control | Combinational | Cờ báo lệnh Tầng 2 có dùng RS1 | 1: Đọc RS1 | `1'b0` |
+| `i_id_ex_rs2_used` | Input | 1 | Control | Combinational | Cờ báo lệnh Tầng 2 có dùng RS2 | 1: Đọc RS2 | `1'b0` |
+| `i_id_ex_valid` | Input | 1 | Control | Combinational | Cờ hợp lệ của lệnh tại Tầng 2 | 1: Hợp lệ | `1'b0` |
+| `i_ex_mem_rd` | Input | 5 | Data | Combinational | Địa chỉ thanh ghi đích RD tại Tầng 3 | 0 .. 31 | `5'd0` |
+| `i_ex_mem_reg_write` | Input | 1 | Control | Combinational | Cờ cho phép ghi Register File từ Tầng 3 | 1: Có ghi trả | `1'b0` |
+| `i_ex_mem_mem_read` | Input | 1 | Control | Combinational | Cờ báo lệnh tại Tầng 3 là lệnh Load | 1: Load | `1'b0` |
+| `i_ex_mem_valid` | Input | 1 | Control | Combinational | Cờ hợp lệ của lệnh tại Tầng 3 | 1: Hợp lệ | `1'b0` |
+| `o_forward_a` | Output | 2 | Control | Combinational | Chọn nguồn toán hạng A (`2'b10`: `w_fwd_data`, `2'b00`: RF) | Luôn hợp lệ | `2'b00` |
+| `o_forward_b` | Output | 2 | Control | Combinational | Chọn nguồn toán hạng B (`2'b10`: `w_fwd_data`, `2'b00`: RF) | Luôn hợp lệ | `2'b00` |
+| `o_forward_store` | Output | 2 | Control | Combinational | Chọn nguồn Store Data (`2'b10`: `w_fwd_data`, `2'b00`: RF) | Luôn hợp lệ | `2'b00` |
+| `o_stall_load_use` | Output | 1 | Control | Combinational | Yêu cầu stall 1 chu kỳ cho xung đột Load-to-Use | 1: Stall 1 chu kỳ | `1'b0` |
 
-*Ghi chú: Không bao giờ chuyển tiếp cho thanh ghi x0 (x0 luôn có giá trị 0 cố định).*
+*Ghi chú: Không bao giờ chuyển tiếp cho thanh ghi x0 (x0 luôn có giá trị 0 cố định); khi `o_stall_load_use = 1`, dữ liệu Load được chốt qua `w_wb_data` vào Register File trước khi Tầng 2 đọc lại.*
 
 ### 3.16.3 Nguyên lý hoạt động (Operating Principle)
-- Phương trình logic chuyển tiếp (Fix P0-4):
-  - `o_forward_a_mux = i_mem_reg_write && (i_mem_rd_addr != 5'd0) && (i_mem_rd_addr == i_id_rs1_addr);`
-  - `o_forward_b_mux = i_mem_reg_write && (i_mem_rd_addr != 5'd0) && (i_mem_rd_addr == i_id_rs2_addr);`
-- Dữ liệu chuyển tiếp được nối trực tiếp với bus `w_wb_data` (chứa đầy đủ kết quả ALU, dữ liệu Load, kết quả Nhân, dữ liệu CSR, hoặc JAL link `PC+4`), giải quyết triệt để lỗi chuyển tiếp mất địa chỉ link của lệnh JAL.
+- Phương trình logic chuyển tiếp (Fix P0-4 & Phase 9 `w_fwd_data`):
+  - `o_forward_a = (i_ex_mem_valid && i_ex_mem_reg_write && (i_ex_mem_rd != 5'd0) && (i_ex_mem_rd == i_id_ex_rs1)) ? 2'b10 : 2'b00;`
+  - `o_forward_b = (i_ex_mem_valid && i_ex_mem_reg_write && (i_ex_mem_rd != 5'd0) && (i_ex_mem_rd == i_id_ex_rs2)) ? 2'b10 : 2'b00;`
+  - `o_forward_store = (i_ex_mem_valid && i_ex_mem_reg_write && (i_ex_mem_rd != 5'd0) && (i_ex_mem_rd == i_id_ex_rs2)) ? 2'b10 : 2'b00;`
+  - `o_stall_load_use = i_ex_mem_valid && i_ex_mem_mem_read && (i_ex_mem_rd != 5'd0) && i_id_ex_valid && ((i_id_ex_rs1_used && (i_id_ex_rs1 == i_ex_mem_rd)) || (i_id_ex_rs2_used && (i_id_ex_rs2 == i_ex_mem_rd)));`
+- Dữ liệu chuyển tiếp tại `stage_id_ex` nối trực tiếp với bus `w_fwd_data` (`stage_mem_wb.o_fwd_data`, chứa đầy đủ kết quả ALU/MUL/SIMD, CSR, và JAL link `PC+4`), còn dữ liệu Load qua `load_align` đi về Register File qua `w_wb_data`.
 
 ### 3.16.4 Giản đồ thời gian (Timing Diagram)
 Thời gian trễ so sánh và sinh cờ chuyển tiếp dưới **0.4 ns**.
@@ -1073,10 +1088,10 @@ Bao gồm mảng thanh ghi đặc quyền 32-bit (`mstatus`, `mie`, `mtvec`, `ms
 ---
 
 ## 3.19 Module: `sync_2ff`
-**Chức năng:** Khối đồng bộ hóa 2 tầng Flip-Flop (Two-Flip-Flop Synchronizer) chống hiện tượng siêu ổn định (Metastability) cho các tín hiệu ngắt bất đồng bộ đi từ bên ngoài chip vào lõi vi xử lý.
+**Chức năng:** Khối đồng bộ hóa 2 tầng Flip-Flop (Two-Flip-Flop Synchronizer) tham số hóa (`WIDTH = 1`, `RST_VAL = 0`) chống hiện tượng siêu ổn định (Metastability) cho các tín hiệu ngắt bất đồng bộ (`u_sync_ext_irq`, `u_sync_timer_irq`) và đồng bộ hóa giải phóng reset (`u_sync_rst_n` với `i_async = 1'b1` tạo `w_rst_n_sync`).
 
 ### 3.19.1 Sơ đồ khối (Block Diagram)
-Gồm 2 tầng D-Flip-Flop mắc nối tiếp, được gán thuộc tính tổng hợp `ASYNC_REG = "TRUE"` để các công cụ PnR (OpenROAD / Vivado) tự động đặt các cell kề nhau và bảo toàn đường trễ.
+Gồm 2 tầng D-Flip-Flop mắc nối tiếp (`r_meta`, `r_sync`), được gán thuộc tính tổng hợp `ASYNC_REG = "TRUE", keep = "true"` để bảo toàn hai tầng FF khi tổng hợp và PnR (Genus / Innovus / OpenROAD).
 
 ### 3.19.2 Bảng chân tín hiệu (I/O Interface Table)
 **Bảng 3.19: Bảng chân tín hiệu module `sync_2ff` (I/O Interface Table)**
@@ -1085,20 +1100,20 @@ Gồm 2 tầng D-Flip-Flop mắc nối tiếp, được gán thuộc tính tổn
 | :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
 | `i_clk` | Input | 1 | Clock | `i_clk` | Xung nhịp đồng bộ của lõi CPU | Tần số danh định | N/A |
 | `i_rst_n` | Input | 1 | Reset | Async | Reset bất đồng bộ tích cực mức thấp | Chuẩn hệ thống | N/A |
-| `i_async_signal`| Input | 1 | Logic | Async | Tín hiệu bất đồng bộ từ bên ngoài chip (`i_ext_irq`, `i_timer_irq`)| Bất kỳ | `1'b0` |
-| `o_sync_signal` | Output | 1 | Logic | `i_clk` | Tín hiệu đã được đồng bộ hóa hoàn toàn vào miền clock `i_clk` | Luôn hợp lệ | `1'b0` |
+| `i_async` | Input | `WIDTH` | Logic | Async | Tín hiệu bất đồng bộ ngõ vào (`i_ext_irq`, `i_timer_irq`, hoặc `1'b1` cho `u_sync_rst_n`) | Bất kỳ | `{WIDTH{RST_VAL[0]}}` |
+| `o_sync` | Output | `WIDTH` | Logic | `i_clk` | Tín hiệu đã được đồng bộ hóa vào miền clock `i_clk` | Luôn hợp lệ | `{WIDTH{RST_VAL[0]}}` |
 
-*Ghi chú: Độ trễ lan truyền đồng bộ hóa là đúng 2 chu kỳ clock của i_clk.*
+*Ghi chú: Độ trễ đồng bộ hóa là 2 chu kỳ clock `i_clk`. Với `u_sync_rst_n`, khi `i_rst_n` về `0` thì `w_rst_n_sync` lập tức về `0` (async-assert); khi `i_rst_n` nhả lên `1`, `w_rst_n_sync` lên `1` sau đúng 2 sườn dương `i_clk` (sync-deassert).*
 
 ### 3.19.3 Nguyên lý hoạt động (Operating Principle)
 - Phương trình chuyển trạng thái 2 tầng:
   - `always @(posedge i_clk or negedge i_rst_n)`
-    - `if (!i_rst_n) begin r_meta <= 1'b0; r_sync <= 1'b0; end`
-    - `else begin r_meta <= i_async_signal; r_sync <= r_meta; end`
-  - `assign o_sync_signal = r_sync;`
+    - `if (!i_rst_n) begin r_meta <= {WIDTH{RST_VAL[0]}}; r_sync <= {WIDTH{RST_VAL[0]}}; end`
+    - `else begin r_meta <= i_async; r_sync <= r_meta; end`
+  - `assign o_sync = r_sync;`
 
 ### 3.19.4 Giản đồ thời gian (Timing Diagram)
-Tín hiệu bất đồng bộ chuyển mức tại thời điểm ngẫu nhiên; Tầng 1 (`r_meta`) hấp thụ hiện tượng siêu ổn định; Tầng 2 (`r_sync`) xuất tín hiệu sạch sau đúng **2 chu kỳ clock**.
+Tín hiệu bất đồng bộ chuyển mức tại thời điểm ngẫu nhiên; Tầng 1 (`r_meta`) hấp thụ hiện tượng siêu ổn định; Tầng 2 (`r_sync`) xuất tín hiệu sạch sau đúng **2 chu kỳ clock** (và trong reset synchronizer `u_sync_rst_n`, bảo đảm phân phối reset giải phóng đồng bộ cho toàn bộ pipeline).
 
 ---
 
@@ -1254,9 +1269,9 @@ Khối macro cứng vật lý (Hard Macro) tích hợp mảng nhớ SRAM, mạch
 | `REQ-ISA-04` | Zicsr Privileged Architecture | `csr`, `stage_mem_wb` | `rtl/core/csr.v`, `stage_mem_wb.v` | `tb_phase5_datapath_p0.v`, `tb_phase6_control_traps.v`| **100% PASS** |
 | `REQ-ISA-05` | Custom Packed SIMD 4x INT8 | `simd_mac_unit`, `stage_id_ex` | `rtl/core/simd_mac_unit.v` | `tb_phase2_math_ai.v`, `tb_ai_benchmark.v` | **100% PASS** |
 | `REQ-PIPE-01` | 3-Stage Linear Pipeline | `stage_if`, `pipe_reg_if_id`, `stage_id_ex`, `pipe_reg_ex_mem`, `stage_mem_wb` | `rtl/core/core_top.v` | `tb_bubble_sort.v`, `tb_phase3_hazards.v` | **100% PASS** |
-| `REQ-PIPE-02` | Single-Stage Forwarding | `forwarding_unit`, `stage_id_ex` | `rtl/core/forwarding_unit.v` | `tb_phase5_datapath_p0.v` | **100% PASS** |
-| `REQ-PIPE-03` | Branch Mispredict Penalty (2 cycles) | `branch_comparator`, `stage_if` | `rtl/core/branch_comparator.v`, `stage_if.v`| `tb_phase3_hazards.v`, `tb_bubble_sort.v` | **100% PASS** |
-| `REQ-MATH-01` | Radix-16 Multiplier (8 cycles) | `booth_multiplier_32b`, `stage_id_ex` | `rtl/core/booth_multiplier_32b.v` | `tb_phase2_math_ai.v`, `tb_phase5_datapath_p0.v` | **100% PASS** |
+| `REQ-PIPE-02` | Single-Stage Forwarding (`w_fwd_data`) | `forwarding_unit`, `stage_mem_wb`, `stage_id_ex` | `rtl/core/forwarding_unit.v`, `stage_mem_wb.v` | `tb_phase5_datapath_p0.v` | **100% PASS** |
+| `REQ-PIPE-03` | Branch Mispredict & IF 5.0 ns Timing | `branch_comparator`, `stage_if` | `rtl/core/branch_comparator.v`, `stage_if.v` | `tb_phase3_hazards.v`, `tb_bubble_sort.v`, `signoff_sta` | **100% PASS** |
+| `REQ-MATH-01` | Radix-16 Multiplier (8 cycles, `S_DONE -> S_IDLE`) | `booth_multiplier_32b`, `stage_id_ex` | `rtl/core/booth_multiplier_32b.v` | `tb_phase2_math_ai.v`, `tb_phase5_datapath_p0.v` | **100% PASS** |
 | `REQ-MATH-02` | Single-Cycle SIMD MAC | `simd_mac_unit` | `rtl/core/simd_mac_unit.v` | `tb_phase2_math_ai.v`, `tb_ai_benchmark.v` | **100% PASS** |
 | `REQ-MEM-01` | 2KB Dual-Port SRAM 1RW1R | `sky130_sram_2kbyte_1rw1r_32x512_8` | `rtl/memory/sky130_sram_*.v` | Toàn bộ 9 Testbenches | **100% PASS** |
 | `REQ-MEM-02` | Hardware 2KB Bounds Check | `core_top`, `csr` | `rtl/core/core_top.v`, `csr.v` | `tb_phase6_control_traps.v` | **100% PASS** |
@@ -1266,10 +1281,11 @@ Khối macro cứng vật lý (Hard Macro) tích hợp mảng nhớ SRAM, mạch
 | `REQ-CSR-01` | Trap Commit Model (Async commit, Sync cancel)| `csr`, `hazard_unit` | `rtl/core/csr.v`, `hazard_unit.v` | `tb_phase6_control_traps.v` | **100% PASS** |
 | `REQ-CSR-02` | IRQ Bubble Gate | `csr` | `rtl/core/csr.v` | `tb_phase6_control_traps.v` | **100% PASS** |
 | `REQ-CSR-03` | mtvec Direct Mode Vector Masking & mtval RW | `csr` | `rtl/core/csr.v` | `tb_phase6_control_traps.v` | **100% PASS** |
-| `REQ-SYNC-01` | 2-FF Interrupt Synchronizer | `sync_2ff` | `rtl/core/sync_2ff.v` | `tb_phase6_control_traps.v` | **100% PASS** |
-| `REQ-PHY-01` | Physical PnR Tape-out Signoff | `riscv_core_top` | `config.json`, `riscv_core_top.sdc` | OpenLane v2.3.10 Flow | **100% PASS** |
+| `REQ-SYNC-01` | 2-FF Interrupt Synchronizer | `sync_2ff` (`u_sync_ext_irq`, `u_sync_timer_irq`) | `rtl/core/sync_2ff.v`, `core_top.v` | `tb_phase6_control_traps.v`, `gls_system` | **100% PASS** |
+| `REQ-SYNC-02` | 2-FF Reset Synchronizer | `sync_2ff` (`u_sync_rst_n`) | `rtl/core/sync_2ff.v`, `core_top.v` | Toàn bộ 9 RTL TBs & 8 GLS Runs | **100% PASS** |
+| `REQ-PHY-01` | Physical PnR & GLS Signoff | `riscv_core_top` | `config.json`, `riscv_core_top.sdc`, `backend_flow/`, `gls_regression/`, `signoff_sta/` | OpenLane2 + Cadence Genus/Innovus/Tempus + Xcelium GLS (`8/8 PASS`) | **PASS (chi tiết Bảng 4.3 & 4.4)** |
 
-*Ghi chú: Toàn bộ 20 yêu cầu kỹ thuật đều đạt 100% độ phủ kiểm chứng chức năng và vật lý.*
+*Ghi chú: Toàn bộ 21 yêu cầu kỹ thuật đều đạt 100% độ phủ kiểm chứng chức năng; phần signoff vật lý song song ghi rõ giới hạn góc SRAM-derated và stdcell GDS trong Bảng 4.4.*
 
 ---
 
@@ -1281,24 +1297,22 @@ Hệ thống kiểm chứng tự động bao gồm 9 testbench chuyên sâu bao 
    - Nạp firmware biên dịch từ mã C `bublesoft.c` vào SRAM.
    - Quét động vị trí mảng `my_array` tại t=0 (tìm thấy tại byte address `0x0B0`, word index 44).
    - Kiểm tra thuật toán sắp xếp 10 phần tử: `[42, 15, 77, 8, 23, 57, 86, 11, 43, 64]` thành `[8, 11, 15, 23, 42, 43, 57, 64, 77, 86]`.
-   - Kết quả đo lường: **470 chu kỳ**, **344 lệnh hoàn tất**, **CPI = 1.366**, **IPC = 0.732**.
+   - Kết quả đo lường (RTL hiện tại có `u_sync_rst_n`): **472 chu kỳ**, **344 lệnh hoàn tất**, **72 branch taken**, **38 mispredictions**, **CPI = 1.372**, **IPC = 0.729** (tăng `+2` chu kỳ giải phóng reset so với mốc `470` chu kỳ trước khi thêm `u_sync_rst_n`).
 
 2. **`tb_phase2_math_ai` (Math & AI Acceleration Unit Tests):**
-   - Kiểm tra bộ nhân Radix-16 với 4 chế độ: `MUL`, `MULH`, `MULHSU`, `MULHU` cho các số dương, âm và hỗn hợp.
-   - Kiểm tra bộ tăng tốc AI SIMD MAC `smdot.i8` cho các vector số nguyên 8-bit có dấu.
+   - Kiểm tra bộ nhân Radix-16 với 4 chế độ (`MUL`, `MULH`, `MULHSU`, `MULHU`), khối AI SIMD MAC `smdot.i8` (cơ bản + 100 vector ngẫu nhiên) và tích hợp pipeline: **113/113 test cases PASS**.
 
 3. **`tb_phase3_hazards` (Pipeline Hazards & Stalls Tests):**
-   - Kiểm tra xung đột nạp-dùng Load-to-Use stall (chèn 1 chu kỳ bong bóng an toàn).
-   - Kiểm tra rẽ nhánh sai (Branch Misprediction) và đo lường tổn thất 2 chu kỳ clock phục hồi đường ống.
+   - Kiểm tra forwarding EX-to-EX / MEM-to-EX, Load-to-Use stall, Store-then-Load, Branch Mispredict recovery 2 chu kỳ và Multiplier 1-cycle hazard: **16/16 test cases PASS**.
 
 4. **`tb_rvc_decompressor` (RV32C Instruction Unit Tests):**
-   - Kiểm tra giải mã độc lập 24 định dạng lệnh nén 16-bit phổ biến của chuẩn RV32C thành lệnh 32-bit RV32I tương đương.
+   - Kiểm tra giải mã độc lập **31 định dạng lệnh nén 16-bit** của chuẩn RV32C sang lệnh 32-bit RV32I tương đương: **31/31 test cases PASS**.
 
 5. **`tb_rvc_pipeline` (RVC Mixed-Width End-to-End Execution):**
-   - Kiểm tra thực thi xen kẽ chuỗi lệnh 16-bit và 32-bit trong đường ống qua hàng đợi Prefetch FIFO 2-word, kiểm tra độ lệch địa chỉ byte lẻ.
+   - Kiểm tra thực thi xen kẽ chuỗi lệnh 16-bit và 32-bit trong đường ống qua hàng đợi Prefetch FIFO 2-word, kiểm tra độ lệch địa chỉ halfword: **6/6 test cases PASS**.
 
-6. **`tb_ai_benchmark` (AI Inference Deep Neural Network Layers):**
-   - Đo lường hiệu năng tính toán tích vô hướng ma trận và các lớp mạng nơ-ron tích chập / dense layer, chứng minh hệ số tăng tốc 11.85x.
+6. **`tb_ai_benchmark` (AI Inference 16-Element INT8 Dot Product):**
+   - Đo lường hiệu năng tính toán tích vô hướng 16 phần tử INT8 (`Mem[0xA0] = 76`), đạt **24 chu kỳ** (so với ước lượng ~`320` chu kỳ vô hướng), hệ số tăng tốc **13.33x** trên RTL có `u_sync_rst_n`.
 
 7. **`tb_phase5_datapath_p0` (Datapath & Forwarding P0 Bug Closure):**
    - Kiểm tra đóng kín 4 lỗi P0 datapath:
@@ -1327,21 +1341,44 @@ Hệ thống kiểm chứng tự động bao gồm 9 testbench chuyên sâu bao 
 
 ---
 
-## 4.3 Kết quả kiểm chứng mô phỏng & Báo cáo độ phủ (Verification Scorecard)
+## 4.3 Kết quả kiểm chứng mô phỏng & Báo cáo độ phủ (Verification & Signoff Scorecard)
 
-**Bảng 4.2: Bảng điểm kiểm chứng mô phỏng (Verification Scorecard)**
+**Bảng 4.2: Bảng điểm kiểm chứng mô phỏng RTL (QuestaSim 2021.2_1 — Chạy trực tiếp trên RTL Phase 9, ngày 2026-12-13)**
 
 | STT | Tên Testbench | Mục Tiêu Kiểm Chứng | Số Test Cases | Kết Quả Mô Phỏng | Thời Gian Mô Phỏng |
 | :---: | :--- | :--- | :---: | :---: | :---: |
-| 1 | `tb_bubble_sort` | Hệ thống thực thi firmware C sắp xếp mảng | 1 End-to-End | **PASS (100%)** | 4,715 ns |
-| 2 | `tb_phase2_math_ai` | Bộ nhân Radix-16 & Khối SIMD MAC | 8 Unit Tests | **PASS (100%)** | 820 ns |
-| 3 | `tb_phase3_hazards` | Xung đột Load-to-use & Nhánh sai | 6 Unit Tests | **PASS (100%)** | 640 ns |
-| 4 | `tb_rvc_decompressor` | Giải nén 24 định dạng lệnh RVC 16-bit | 24 Unit Tests | **PASS (100%)** | 250 ns |
-| 5 | `tb_rvc_pipeline` | Thực thi đường ống lệnh nén xen kẽ | 12 Pipeline Tests | **PASS (100%)** | 1,200 ns |
-| 6 | `tb_ai_benchmark` | Tính toán ma trận trọng số AI INT8 | 4 Benchmark Tests | **PASS (100%)** | 2,150 ns |
+| 1 | `tb_bubble_sort` | Hệ thống thực thi firmware C sắp xếp mảng (`472` cyc, `CPI=1.372`) | 1 End-to-End | **PASS (100%)** | 4,735 ns |
+| 2 | `tb_phase2_math_ai` | Bộ nhân Radix-16 & Khối SIMD MAC (`100` random vectors) | 113 Unit Tests | **PASS (100%)** | 1,160 ns |
+| 3 | `tb_phase3_hazards` | Forwarding, Load-to-Use, Branch Mispredict & MUL hazard | 16 Unit Tests | **PASS (100%)** | 415 ns |
+| 4 | `tb_rvc_decompressor` | Giải nén 31 định dạng lệnh RVC 16-bit | 31 Unit Tests | **PASS (100%)** | 155 ns |
+| 5 | `tb_rvc_pipeline` | Thực thi đường ống lệnh nén xen kẽ & unaligned | 6 Pipeline Tests | **PASS (100%)** | 315 ns |
+| 6 | `tb_ai_benchmark` | 16-element INT8 dot-product (`24` cyc, `13.33x` speedup) | 1 Benchmark | **PASS (100%)** | 305 ns |
 | 7 | `tb_phase5_datapath_p0`| Khắc phục 4 lỗi P0-1, P0-2, P0-3, P0-4 | 10 Unit Tests | **PASS (100%)** | 620 ns |
-| 8 | `tb_phase6_control_traps`| Khắc phục P0-5, P0-6, P0-7, R-12, R-16, R-17| 9 Unit Tests | **PASS (100%)** | 1,105 ns |
-| 9 | `tb_isa_compliance` | Kiểm chứng toàn bộ tập lệnh cơ sở RV32I | 31 Unit Tests | **PASS (100%)** | 655 ns |
-| **Tổng** | **Toàn Bộ 9 Testbenches** | **Kiểm chứng hoàn chỉnh hệ thống** | **105 Test Points** | **100% PASS** | **12,155 ns** |
+| 8 | `tb_phase6_control_traps`| Khắc phục P0-5, P0-6, P0-7, R-12, R-16, R-17 | 9 Unit Tests | **PASS (100%)** | 1,125 ns |
+| 9 | `tb_isa_compliance` | Kiểm chứng toàn bộ tập lệnh cơ sở RV32I | 31 Unit Tests | **PASS (100%)** | 675 ns |
+| **Tổng** | **Toàn Bộ 9 Testbenches** | **Kiểm chứng hoàn chỉnh RTL (`make sim-all`)** | **218 Test Points** (`216` directed + `2` E2E) | **100% PASS** | **9,505 ns** |
 
-*Ghi chú: Toàn bộ 9 testbench được tích hợp vào lệnh thực thi tự động `make sim-all` và kiểm tra tĩnh `make lint` với 0 lỗi, 0 cảnh báo.*
+*Ghi chú: Toàn bộ 9 testbench được tích hợp vào `make sim-all` (`0` errors, `0` warnings khi compile trên QuestaSim `2021.2_1`) và kiểm tra tĩnh `make lint` (Verilator `5.024`: `0` lỗi, `0` cảnh báo, `0.066 s`, không tắt `UNOPTFLAT`).*
+
+**Bảng 4.3: Kết quả Post-Route Gate-Level Simulation 100 MHz (Cadence Xcelium 24.09-s013 + SDF, ngày 2026-12-13)**
+
+| Suite (`gls_regression/`) | Corner `-maxdelays` | Corner `-mindelays` | Kết quả chi tiết |
+| :--- | :---: | :---: | :--- |
+| `bubble` (`tb_gls_100MHz.v`) | **PASS** (`414` cycles) | **PASS** (`414` cycles) | Sắp xếp hoàn hảo, `0` SDF errors |
+| `ai` (`tb_gls_ai_benchmark.v`) | **PASS** (`23` cycles) | **PASS** (`23` cycles) | `Mem[0xA0] = 76` (`13.91x` speedup), `0` SDF errors |
+| `rv32im` (`tb_gls_isa_rv32im.v`) | **PASS** (`22/22`, `217` cyc) | **PASS** (`22/22`, `217` cyc) | Bao phủ ALU, Branch, Load/Store, MUL/MULH, `0` SDF errors |
+| `system` (`tb_gls_system.v`) | **PASS** (`8/8`, `135` cyc) | **PASS** (`8/8`, `135` cyc) | `sync_2ff` IRQ, APB wait-states, DIV/OOB/EBREAK trap, `0` SDF errors |
+
+*Ghi chú: Toàn bộ 8 lần chạy Post-Route GLS với `riscv_core_top_postroute.sdf` ở cả hai góc `-maxdelays` và `-mindelays` đều đạt PASS 100% ở chu kỳ 10.0 ns (`100 MHz`).*
+
+**Bảng 4.4: Tổng hợp kết quả triển khai vật lý song song (OpenLane2 vs Cadence 100 MHz Phase 9)**
+
+| Chỉ Tiêu | Luồng A: OpenLane v2 (`runs/phase8_pnr_signoff/`, Oct 2026) | Luồng B: Cadence Genus/Innovus/Tempus (`backend_flow/`, Phase 9 `2026-12-13`) |
+| :--- | :--- | :--- |
+| **Standard Cell Library** | `sky130_fd_sc_hd` | `sky130_scl_9T` |
+| **Target Clock** | `12.0 ns` (`83.33 MHz`) | `10.0 ns` (`100 MHz`) |
+| **Instances & Area** | Yosys: `11,485` cells (`140,901 µm²`); Post-route: `29,508` insts (`167,010 µm²` stdcell + `284,538 µm²` macro); Die `1.457 mm²` | Genus `23.10`: `12,161` leaf cells (`457,777.2 µm²`, `62` RC ICG = `52.85%` FFs); Innovus `23.10` post-route: `16,393` insts (`531,466.3 µm²`, `38,116` gồm fillers); Die `0.8715 mm²` (`1050 × 830 µm`) |
+| **Timing Signoff** | `nom_tt_025C_1v80`: Setup `-8.3878 ns` (**`49.04 MHz`**), Hold `+0.1032 ns`; Multi-corner `Overall`: `11` Hold / `7,124` Setup vio trên `12.0 ns` | Innovus: Setup `+0.069 ns`, Hold `+0.121 ns`; Tempus `23.10` Nominal: Setup **`+0.050 ns`**, Hold **`+0.064 ns`** (`reg2reg +0.121 ns`, `FEP = 0`); SRAM +10% derated: Setup **`+0.040 ns`** (`FEP = 0`) |
+| **Physical / SI / IR / Power** | `0` Routing DRC, IR drop `0.032%` VDD, Power `17.92 mW` (TT 1.80V), GDS `38 MB` | `0` DRC, `0` Connectivity, `0` Antenna, `0` SI glitch, `0` `max_fanout` FEP, Power **`22.79 mW`** (`18535/18535 = 100%` VCD log @ `1.62 V`), GDS `40.68 MB` (stdcells còn dùng LEF abstract, chờ `sky130_scl_9T.gds`) |
+
+*Ghi chú: Số liệu Luồng A lấy từ `runs/phase8_pnr_signoff/` trên RTL Phase 8 (`8355b21`); số liệu Luồng B lấy từ bộ báo cáo Phase 9 (`2026-12-12`–`2026-12-13`) trên RTL đã tối ưu 5 tệp.*

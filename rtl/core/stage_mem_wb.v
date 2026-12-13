@@ -49,7 +49,8 @@ module stage_mem_wb #(
     // ==========================================
     output wire                      o_wb_we,        // Final validated write enable
     output wire [REG_ADDR_WIDTH-1:0] o_wb_rd_addr,   // Final destination register
-    output reg  [DATA_WIDTH-1:0]     o_wb_data       // Final multiplexed write-back data
+    output reg  [DATA_WIDTH-1:0]     o_wb_data,      // Final multiplexed write-back data
+    output wire [DATA_WIDTH-1:0]     o_fwd_data      // Fast forwarding data (excludes load_align)
 );
 
     // =========================================================================
@@ -104,6 +105,10 @@ module stage_mem_wb #(
             default: o_wb_data = i_ex_result;
         endcase
     end
+
+    // Dedicated fast forwarding path (excludes Load w_formatted_rdata since Load-to-Use stalls ID/EX)
+    // Keeps 100% functional equivalence for ALU/MUL/SIMD (2'b00), PC+4 (2'b10), and CSR (2'b11)
+    assign o_fwd_data = i_result_src[1] ? (i_result_src[0] ? i_csr_data : i_pc_plus_4) : i_ex_result;
 
     // Gated register write enable to protect Register File
     assign o_wb_we      = i_reg_write & i_valid & i_wb_en;

@@ -1,0 +1,107 @@
+if {![namespace exists ::IMEX]} { namespace eval ::IMEX {} }
+set ::IMEX::dataVar [file dirname [file normalize [info script]]]
+set ::IMEX::libVar ${::IMEX::dataVar}/libs
+
+catch { setDesignMode -bottomRoutingLayer 1 }
+catch { setDesignMode -process 130 }
+catch { setDesignMode -topRoutingLayer 5 }
+catch { setAnalysisMode -analysisType onChipVariation }
+catch { setAnalysisMode -checkType setup }
+catch { setAnalysisMode -clkSrcPath true }
+catch { setAnalysisMode -clockPropagation sdcControl }
+catch { setAnalysisMode -skew true }
+catch { setOptMode -opt_view_pruning_setup_views_active_list { view_setup } }
+catch { setOptMode -opt_view_pruning_setup_views_persistent_list { view_setup} }
+catch { setOptMode -opt_view_pruning_tdgr_setup_views_persistent_list { view_setup} }
+catch { setOptMode -opt_delete_insts true }
+catch { setOptMode -opt_drv_margin 0 }
+catch { setOptMode -opt_drv_fix_max_cap true }
+catch { setOptMode -opt_drv true }
+catch { setOptMode -opt_fix_fanout_load true }
+catch { setOptMode -opt_post_route_fix_si_transitions true }
+catch { setOptMode -opt_drv_fix_max_tran true }
+catch { setOptMode -opt_hold_target_slack 0.05 }
+catch { setOptMode -opt_resize_flip_flops true }
+catch { setOptMode -opt_post_route_area_reclaim none }
+catch { setOptMode -opt_preserve_all_sequential false }
+catch { setOptMode -opt_setup_target_slack 0.1499 }
+catch { setOptMode -opt_skew false }
+catch { setOptMode -opt_skew_ccopt none }
+catch { setOptMode -opt_skew_post_route false }
+catch { setPathGroupOptions sram_imem_pc -effortLevel high -weight 24 }
+catch { setPathGroupOptions sram_imem_pc -late -slackAdjustment -0 }
+catch { setPathGroupOptions sram_imem_fetch -effortLevel high -weight 20 }
+catch { setPathGroupOptions sram_imem_fetch -late -slackAdjustment -0 }
+catch { setPathGroupOptions sram_imem_addr -effortLevel high -weight 28 }
+catch { setPathGroupOptions sram_imem_addr -late -slackAdjustment -0 }
+catch { setPathGroupOptions reg2reg -effortLevel high -weight 2 }
+catch { setPathGroupOptions reg2reg -late -slackAdjustment -0 }
+catch { setPathGroupOptions reg2out -late -slackAdjustment -0 }
+catch { setPathGroupOptions reg2cgate -effortLevel high -weight 10 }
+catch { setPathGroupOptions reg2cgate -late -slackAdjustment -0 }
+catch { setPathGroupOptions in2reg -effortLevel high -weight 12 }
+catch { setPathGroupOptions in2reg -late -slackAdjustment -0 }
+catch { setPathGroupOptions in2out -late -slackAdjustment -0 }
+catch { setPathGroupOptions if_id_feedback -effortLevel high -weight 16 }
+catch { setPathGroupOptions if_id_feedback -late -slackAdjustment -0 }
+catch { setPathGroupOptions id_ex_crit -effortLevel high -weight 20 }
+catch { setPathGroupOptions id_ex_crit -late -slackAdjustment -0 }
+catch { setPathGroupOptions ex_res_crit -effortLevel high -weight 10 }
+catch { setPathGroupOptions ex_res_crit -late -slackAdjustment -0 }
+catch { setExtractRCMode  -effortLevel medium -engine postRoute -total_c_th 5 -relative_c_th 0.03 -coupling_c_th 3 }
+catch {setNanoRouteMode -quiet -route_detail_antenna_factor 1.000000}
+catch {setNanoRouteMode -quiet -route_detail_exp_enable_adv_polygon_checker false}
+catch {setNanoRouteMode -quiet -route_detail_fix_antenna true}
+catch {setNanoRouteMode -quiet -route_detail_post_route_spread_wire "true"}
+catch {setNanoRouteMode -quiet -drouteStartIteration 0}
+catch {setNanoRouteMode -quiet -route_detail_use_lef_pin_taper_rule true}
+catch {setNanoRouteMode -quiet -route_detail_use_min_spacing_for_blockage auto}
+catch {setNanoRouteMode -quiet -route_route_side "none"}
+catch {setNanoRouteMode -quiet -extract_design_signature 79324577}
+catch {setNanoRouteMode -quiet -extract_rc_model_file "${::IMEX::libVar}/misc/rc_model.bin"}
+catch {setNanoRouteMode -quiet -route_extract_third_party_compatible false}
+catch {setNanoRouteMode -quiet -route_global_exp_timing_driven_std_delay 64.100000}
+catch {setNanoRouteMode -quiet -route_global_exp_timing_driven_use_tif_timing_engine_for_import_design false}
+catch {setNanoRouteMode -quiet -route_antenna_cell_name "ANTENNA"}
+catch {setNanoRouteMode -quiet -route_exp_design_mode_bottom_routing_layer 1}
+catch {setNanoRouteMode -quiet -route_exp_design_mode_top_routing_layer 5}
+catch {setNanoRouteMode -quiet -route_antenna_diode_insertion true}
+catch {setNanoRouteMode -quiet -route_diode_insertion_for_clock_nets true}
+catch {setNanoRouteMode -quiet -route_si_effort "high"}
+catch {setNanoRouteMode -quiet -route_strict_honor_route_rule "false"}
+catch {setNanoRouteMode -quiet -route_with_eco true}
+catch {setNanoRouteMode -quiet -route_with_si_driven true}
+catch {setNanoRouteMode -quiet -route_with_si_post_route_fix false}
+catch {setNanoRouteMode -quiet -route_with_timing_driven true}
+catch {setNanoRouteMode -quiet -timingEngine ".timing_file_17626.tif.gz"}
+
+catch { setPlaceMode -place_global_cong_effort high }
+catch { setPlaceMode -place_global_ignore_scan true }
+catch { setPlaceMode -place_global_max_density 0.72 }
+catch { setIlmMode -keepHighFanoutPorts true -keepLoopBack false -keepInstInSdc false -keepFlatten true }
+catch { setUsefulSkewMode -opt_skew_eco_route false }
+catch { setDelayCalMode -enable_high_fanout true }
+catch { setDelayCalMode -eng_enablePrePlacedFlow false }
+catch { setDelayCalMode -engine aae }
+catch { setDelayCalMode -ignoreNetLoad false }
+catch { setDelayCalMode -SIAware true }
+catch { setDelayCalMode -socv_accuracy_mode low }
+catch { setHierMode -disableArt false }
+catch { setHierMode -reportPostRouteArtTiming false }
+catch { setHierMode -trialRouteHonorReadOnly false }
+catch { setImportMode -discardFloatingVNets false }
+catch { setImportMode -keepEmptyModule true }
+catch { setSIMode -enable_drv_with_delta_slew true }
+catch { setSIMode -separate_delta_delay_on_data true }
+catch { setRouteMode -earlyGlobalRouteSecondPG false }
+catch { setFPlanMode -cellsForExtraSites {} }
+catch { setFPlanMode -defaultRowPatternSite {} }
+catch { setFPlanMode -defaultTechSite CoreSite }
+catch { setFPlanMode -disableEolBlockageOnEdges {} }
+catch { setFPlanMode -extraSites {} }
+catch { setFPlanMode -firstRowSiteIndex 0 }
+catch { setFPlanMode -lastRowSiteIndex -1 }
+catch { setFPlanMode -maxIoHeight false }
+catch { setFPlanMode -place_check_ignore_fixed_cell_list {} }
+catch { setFPlanMode -powerRailLayer {} }
+catch { setFPlanMode -skipViolations {} }

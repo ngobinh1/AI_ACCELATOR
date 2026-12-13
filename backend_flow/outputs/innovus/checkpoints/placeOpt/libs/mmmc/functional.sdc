@@ -1,0 +1,1 @@
+/home/icdlab05/Desktop/riscv_project/backend_flow/constraints/functional.sdc

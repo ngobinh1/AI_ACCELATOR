@@ -30,6 +30,7 @@ flowchart TD
         --> P6["PHASE 6: Control, Traps & APB Closure\n- Fix P0-5: Safe Trap Commit Model\n- Fix P0-6: Khử vòng lặp tổ hợp APB\n- Fix P0-7: Bẫy DIV/REM thành Illegal\n- Fix R-12/16/17: 2KB OOB, EBREAK, mtval/mtvec\n- Tích hợp 2-FF Synchronizer (R-14)\n- TB Control: 9/9 PASS, 0 UNOPTFLAT"]
         --> P7["PHASE 7: Firmware, Compiler & ISA\n- Dynamic .data (bỏ giới hạn 224B text)\n- Cờ biên dịch -falign-loops/functions\n- Bubble Sort: 470 chu kỳ, CPI = 1.366\n- TB ISA Compliance: 31/31 PASS\n- Full Regression: 9/9 TBs PASS 100%"]
         --> P8["PHASE 8: Spec Rewrite & PnR Tape-Out\n- Viết lại SPEC.md chuẩn rtl-spec-architect\n- Đồng bộ hóa toàn diện README.md\n- OpenLane PnR Sign-Off (11,485 stdcells)\n- 0 Routing DRC, 0.03% IR Drop\n- Đóng gói 38MB GDS & 23MB DEF final"]
+        --> P9["PHASE 9: 100 MHz Timing Hardening & Cadence Closure\n- 5 tệp RTL tối ưu (stage_if RVC bypass, o_fwd_data,\n  S_DONE->S_IDLE, u_sync_rst_n, keep=true)\n- Genus 62 ICGs (52.85% FFs), Die 0.8715 mm2\n- Tempus SRAM+10% derate: +0.040 ns (0 FEP)\n- Xcelium GLS 8/8 PASS, Power 22.79 mW (-12.9%)"]
     end
 ```
 
@@ -226,3 +227,32 @@ Dự án thiết kế vi xử lý **RISC-V 32-bit IoT & AI Accelerator Core** (`
 - [x] **Hệ thống kiểm chứng hồi quy hoàn hảo:** **9/9 Testbenches PASS 100%** (105 test points), kiểm chứng tĩnh Verilator đạt **0 lỗi, 0 cảnh báo** trên toàn bộ 24 module RTL.
 - [x] **Hồ sơ đặc tả kỹ thuật chuẩn công nghiệp:** [`SPEC.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/SPEC.md) và [`README.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/README.md) được cập nhật đồng bộ, đầy đủ sơ đồ khối 22 sub-modules và bảng kết nối nội bộ.
 - [x] **Hồ sơ Layout ASIC Tape-out hoàn chỉnh:** Tệp layout GDSII [`riscv_core_top.gds`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/runs/phase8_pnr_signoff/final/gds/riscv_core_top.gds) (**38 MB**) và DEF (**23 MB**) trên tiến trình SkyWater 130nm đạt **0 lỗi Routing DRC**, **0.03% IR Drop**, sẵn sàng gửi xưởng đúc (Foundry Tape-out Ready).
+
+---
+
+## 6. Giai Đoạn 9 (Phase 9) — Tối Ưu Timing 100 MHz & Đóng Kín Signoff Cadence (12/2026)
+
+* **Kế hoạch:** [`PHASE9_PLAN.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/PHASE9_PLAN.md)
+
+Sau mốc hoàn tất Phases 1–8 (`origin/main` @ `8355b21`, 10/2026), dự án tiếp tục thực hiện Phase 9 với **5 thay đổi RTL** và hoàn thiện toàn bộ chuỗi signoff thương mại Cadence ở tần số `100 MHz` (`10.0 ns`):
+
+1. **5 nâng cấp RTL so với Phase 8 (`git diff HEAD -- rtl/`):**
+   - `rtl/core/sync_2ff.v:18-19`: Bổ sung `keep = "true"` cho `r_meta` và `r_sync` để bảo toàn bộ đồng bộ 2-FF qua tổng hợp và P&R.
+   - `rtl/core/core_top.v:118, 195-201, 232-547`: Bổ sung Reset Synchronizer `u_sync_rst_n` (`w_rst_n_sync`, async-assert / sync-deassert) cho 9 sub-module tuần tự, và tách đường chuyển tiếp `w_fwd_data` từ `u_stage_mem_wb.o_fwd_data` về `u_stage_id_ex`.
+   - `rtl/core/stage_mem_wb.v:53, 111`: Thêm ngõ ra `o_fwd_data` loại bỏ nhánh `load_align` (`w_formatted_rdata`) khỏi đường chuyển tiếp về Tầng 2 (giữ `o_wb_data` cho Register File), cắt đường trễ `u_sram_2kb/dout0 -> load_align -> stage_id_ex`.
+   - `rtl/core/booth_multiplier_32b.v:110-114`: Tại `S_DONE` chuyển vô điều kiện về `S_IDLE` để triệt tiêu lỗi tái kích hoạt ảo khi `ID/EX` còn giữ lệnh `MUL`.
+   - `rtl/core/stage_if.v:62-83, 136-172, 207, 256-291`: Chọn `r_redirect_target` theo tín hiệu sớm `i_jalr_en`, triển khai **RVC Decompressor Bypass** song song với `u_rvc_dec`, pre-mux immediate & bộ cộng `w_if_fnext_raw` song song, và tách khối thanh ghi payload `r_fifo_data[0:1]` khỏi `w_redirect`.
+2. **Kiểm chứng lại RTL trên mã nguồn Phase 9 (`2026-12-13`):**
+   - `make lint` (Verilator `5.024`): **0 Errors, 0 Warnings** (`24` modules, `0.066 s`).
+   - `make sim-all` (QuestaSim `2021.2_1`): **9/9 Testbenches PASS (218 test points, `9,505 ns`)**; do `+2` chu kỳ giải phóng `u_sync_rst_n`, `tb_bubble_sort` ghi nhận **`472` chu kỳ** (`CPI = 1.372`, `IPC = 0.729`) và `tb_ai_benchmark` ghi nhận **`24` chu kỳ** (`13.33x` speedup).
+3. **Đính chính phân tách số liệu OpenLane2 Phase 8 (`runs/phase8_pnr_signoff/`):**
+   - `11,485` cells (`140,901 µm²`) là số liệu **sau tổng hợp Yosys** (`06-yosys-synthesis/reports/stat.rpt`); **sau detail route** (`42-openroad-detailedrouting/or_metrics_out.json`) tổng số instance là `29,508` (`167,010 µm²` stdcell + `284,538 µm²` macro).
+   - `49.04 MHz` và Hold `+0.1032 ns` là kết quả tại góc `nom_tt_025C_1v80` (`53-openroad-stapostpnr/summary.rpt`); bảng `Overall` đa góc có `11` hold / `7,124` setup violations trên target `12.0 ns`.
+4. **Đóng kín Luồng Cadence Commercial 100 MHz (`run_full_flow.sh`, `2026-12-12`–`2026-12-13`):**
+   - **Genus `23.10` (`10.0 ns`, `ss_1.62_125`, `sky130_scl_9T`, over-constraint `+1.20 ns`):** `12,161` leaf cells (`457,777.178 µm²`), `0` violating paths, **`62` RC clock gating instances** gating `992/1,877` FFs (`52.85%`).
+   - **Innovus `23.10` Post-Route:** Die `1050 × 830 µm` (**`0.8715 mm²`**), `16,393` logic/macro instances (`531,466.279 µm²`, `38,116` gồm fillers), Setup `+0.069 ns`, Hold `+0.121 ns`, `0` DRC / `0` Connectivity / `0` Antenna.
+   - **Tempus `23.10` Signoff STA:** Nominal Setup **`+0.050 ns`**, Hold **`+0.064 ns`** (`reg2reg +0.121 ns`), `0` SI glitch, `0` `max_fanout` FEP; dưới +10% derate SRAM: Setup **`+0.040 ns` (`TNS = 0.000`, `FEP = 0`)** — đóng kín hoàn toàn vi phạm `-0.023 ns` ở lần chạy ngày `2026-12-03`.
+   - **Xcelium `24.09` Post-Route GLS (`-maxdelays` & `-mindelays`):** **8/8 Runs PASS** (`bubble` `414` cyc, `ai` `23` cyc, `rv32im` `22/22`, `system` `8/8`, `0` SDF errors).
+   - **Power Signoff (`ai_100MHz.vcd` @ `1.62 V`):** **`22.79 mW`** (`Internal 12.705 mW`, `Switching 10.039 mW`, `Leakage 0.0443 mW`; log xác nhận `18535/18535 = 100%` VCD coverage), giảm `-12.9%` so với `26.16 mW`.
+   - **Lưu ý tapeout Cadence:** `riscv_core_top.gds` (`40.68 MB`) hiện vẫn dùng LEF abstract cho standard cells (cần merge `sky130_scl_9T.gds` trước foundry tapeout).
+5. **Đồng bộ tài liệu:** Đã tạo [`PHASE9_PLAN.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/PHASE9_PLAN.md), làm mới toàn bộ [`PROJECT_CONTEXT/`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/PROJECT_CONTEXT/00_START_HERE.md), nâng cấp [`SPEC.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/SPEC.md) lên V3.2.0 và cập nhật [`README.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/README.md) (ghi chú: [`report_project/REPORT/REPORT_FINAL.md`](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/report_project/REPORT/REPORT_FINAL.md) giữ ở snapshot khóa `2026-12-04`).

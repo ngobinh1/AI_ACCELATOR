@@ -108,17 +108,9 @@ module booth_multiplier_32b (
                 end
 
                 S_DONE: begin
-                    // Hold result until pipeline consumes it or new mul starts
-                    if (i_mul_valid) begin
-                        r_state <= S_CALC;
-                        r_cnt   <= 3'd0;
-                        r_a     <= abs_a;
-                        r_b     <= abs_b;
-                        r_acc   <= 64'd0;
-                        r_sign  <= prod_sign;
-                    end else begin
-                        r_state <= S_IDLE;
-                    end
+                    // Always return to S_IDLE after handshake cycle to prevent
+                    // phantom self-retriggering while ID/EX still holds MUL
+                    r_state <= S_IDLE;
                 end
 
                 default: r_state <= S_IDLE;

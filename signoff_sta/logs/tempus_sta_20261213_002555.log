@@ -1,0 +1,682 @@
+
+Cadence Tempus(TM) Timing Solution.
+Copyright 2023 Cadence Design Systems, Inc. All rights reserved worldwide.
+
+Version:	v23.10-p001_1, built Wed Nov 29 19:09:55 PST 2023
+Options:	-stylus -files /home/icdlab05/Desktop/riscv_project/signoff_sta/run_tempus_sta.tcl -log /home/icdlab05/Desktop/riscv_project/signoff_sta/logs/tempus_sta_20261213_002555.log 
+Date:		Sun Dec 13 00:25:56 2026
+Host:		icdlab (x86_64 w/Linux 3.10.0-1160.el7.x86_64) (8cores*64cpus*Intel(R) Xeon(R) CPU E5-2698 v3 @ 2.30GHz 40960KB)
+OS:		CentOS Linux 7 (Core)
+
+License:
+		[00:25:56.421265] Configured Lic search path (23.02-s003): /eda/license/cds.license.dat
+
+		tpsxl	Tempus Timing Signoff Solution XL	23.1	checkout succeeded
+		16 CPU jobs allowed with the current license(s). Use set_multi_cpu_usage to set your required CPU count.
+
+
+Change the soft stacksize limit to 0.2%RAM (257 mbytes). Set global soft_stack_size_limit to change the value.
+environment variable TMPDIR is '/tmp/ssv_tmpdir_3852_YAnHod'.
+#@ Processing -execute option
+@tempus 1> 
+#@ Processing -files option
+Sourcing tcl/tk file '/home/icdlab05/Desktop/riscv_project/signoff_sta/run_tempus_sta.tcl' ...
+@tempus 1> source /home/icdlab05/Desktop/riscv_project/signoff_sta/run_tempus_sta.tcl
+#@ Begin verbose source /home/icdlab05/Desktop/riscv_project/signoff_sta/run_tempus_sta.tcl (pre)
+@file 1: # ==============================================================================
+@file 2: # Standalone Signoff Static Timing Analysis (Cadence Tempus - Stylus Common UI)
+@file 3: # Design: riscv_core_top @ 100 MHz (10.0 ns)
+@file 4: # ==============================================================================
+@file 5:
+@file 6: set STA_DIR      [file dirname [file normalize [info script]]]
+@file 7: set PROJECT_ROOT [file normalize "$STA_DIR/.."]
+@file 8: set REPORTS_STA  "$STA_DIR/reports"
+@file 9:
+@file 10: file mkdir $REPORTS_STA
+@file 11:
+@file 12: source "$PROJECT_ROOT/backend_flow/common/project_config.tcl"
+#@ Begin verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/project_config.tcl (pre)
+@file 1: # ==============================================================================
+@file 2: # Central Project Configuration: RISC-V 32-bit Core with Sky130 SRAM
+@file 3: # ==============================================================================
+@file 4: # All paths are specified relative to PROJECT_ROOT or backend_flow workdir.
+@file 5: # ==============================================================================
+@file 6:
+@file 7: # 1. Project Identification
+@file 8: set DESIGN_NAME         "riscv_core_top"
+@file 9: set CLOCK_PORT          "i_clk"
+@file 10: set RESET_PORT          "i_rst_n"
+@file 11:
+@file 12: # Clock Target: Baseline 100 MHz (10.0 ns), verified from simulation testbenches
+@file 13: set CLOCK_PERIOD        10.0
+@file 14: set CLOCK_UNCERTAINTY   0.20
+@file 15: set CLOCK_TRANSITION    0.10
+@file 16:
+@file 17: # 2. Directory Hierarchy (auto-detect root without polluting SCRIPT_DIR)
+@file 18: if {![info exists PROJECT_ROOT]} {...}
+@file 23:
+@file 24: set RTL_DIR             "$PROJECT_ROOT/rtl"
+@file 25: set LEF_DIR             "$PROJECT_ROOT/lef"
+@file 26: set LIB_DIR             "$PROJECT_ROOT/lib"
+@file 27: set QRC_DIR             "$PROJECT_ROOT/qrc"
+@file 28: set SRAM_DIR            "$PROJECT_ROOT/sram/sky130_sram_2kbyte_1rw1r_32x512_8"
+@file 29: set FLOW_DIR            "$PROJECT_ROOT/backend_flow"
+@file 30: set SDC_DIR             "$FLOW_DIR/constraints"
+@file 31: set GENUS_DIR           "$FLOW_DIR/genus"
+@file 32: set INNOVUS_DIR         "$FLOW_DIR/innovus"
+@file 33: set OUTPUTS_DIR         "$FLOW_DIR/outputs"
+@file 34: set REPORTS_DIR         "$FLOW_DIR/reports"
+@file 35: set LOGS_DIR            "$FLOW_DIR/logs"
+@file 36:
+@file 37: # 3. Technology & Standard Cell Libraries (SkyWater 130nm 9-Track)
+@file 38: # Liberty timing models
+@file 39: set LIB_SLOW_SS         "$LIB_DIR/sky130_ss_1.62_125_nldm.lib"
+@file 40: set LIB_TYPICAL_TT      "$LIB_DIR/sky130_tt_1.8_25_nldm.lib"
+@file 41: set LIB_FAST_FF         "$LIB_DIR/sky130_ff_1.98_0_nldm.lib"
+@file 42:
+@file 43: # SRAM Macro Liberty (OpenRAM characterized at TT 1.8V 25C)
+@file 44: set LIB_SRAM_TT         "$LIB_DIR/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib"
+@file 45:
+@file 46: # Synthesis Target & Link Libraries
+@file 47: set SYNTH_TARGET_LIBS   [list $LIB_SLOW_SS $LIB_SRAM_TT]
+@file 48:
+@file 49: # 4. Physical Layout LEF Files (STRICT ORDER: .tlef FIRST, then stdcell, phy, macro)
+@file 50: set TECH_LEF            "$LEF_DIR/sky130_scl_9T.tlef"
+@file 51: set STDCELL_LEF         "$LEF_DIR/sky130_scl_9T.lef"
+@file 52: set PHYCELL_LEF         "$LEF_DIR/sky130_scl_9T_phyCells.lef"
+@file 53: set SRAM_LEF            "$LEF_DIR/sky130_sram_2kbyte_1rw1r_32x512_8.lef"
+@file 54:
+@file 55: set ALL_LEF_FILES       [list $TECH_LEF $STDCELL_LEF $PHYCELL_LEF $SRAM_LEF]
+@file 56:
+@file 57: # 5. Parasitic Extraction Technology
+@file 58: set QRC_TECH_FILE       "$QRC_DIR/qrcTechFile_RCgen"
+@file 59:
+@file 60: # 6. Power & Ground Definitions
+@file 61: set POWER_NET           "VDD"
+@file 62: set GROUND_NET          "VSS"
+@file 63: # SRAM Macro uses OpenRAM native power pin names
+@file 64: set SRAM_POWER_PIN      "vccd1"
+@file 65: set SRAM_GROUND_PIN     "vssd1"
+@file 66:
+@file 67: # 7. Preferred Routing Layers & Directions (from sky130_scl_9T.tlef)
+@file 68: # met1: Horizontal (0.46 um pitch)
+@file 69: # met2: Vertical   (0.46 um pitch)
+@file 70: # met3: Horizontal (0.69 um pitch)
+@file 71: # met4: Vertical   (0.69 um pitch)
+@file 72: # met5: Horizontal (3.22 um pitch)
+@file 73: set PIN_LAYER_HORIZ     "met3"
+@file 74: set PIN_LAYER_VERT      "met4"
+@file 75: set POWER_RING_HORIZ    "met5"
+@file 76: set POWER_RING_VERT     "met4"
+@file 77: set POWER_STRIPE_VERT   "met4"
+@file 78: set POWER_STRIPE_HORIZ  "met5"
+@file 79:
+@file 80: # 8. Physical Cells Lists (sky130_scl_9T)
+@file 81: # Exclude X1/X2/X4 weak clock buffers so CCOpt meets <=0.140ns clock slew targets without IMPCCOPT-2441 relax
+@file 82: set CTS_BUFFER_CELLS    [list CLKBUFX8 BUFX8 BUFX16]
+@file 83: set CTS_INVERTER_CELLS  [list CLKINVX4 CLKINVX8 INVX4 INVX8 INVX16]
+@file 84: set FILLER_CELLS        [list FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1]
+@file 85: set DECAP_CELLS         [list FILL_DECAP16 FILL_DECAP8]
+@file 86: set TIE_HI_CELL         "TIEHI"
+@file 87: set TIE_LO_CELL         "TIELO"
+@file 88: set ANTENNA_CELL        "ANTENNA"
+@file 89:
+@file 90: # 9. Floorplan Targets (accounting for 683.1 x 416.54 um SRAM macro)
+@file 91: # Die width: 1050 um, height: 830 um (-13.6% die area vs 1160x870). Core: 990 x 770 um (~53-54% stdcell density with ICG).
+@file 92: # Shifts SRAM to (80, 130) alongside 30 um margins (-20,-20) to preserve identical met4 (X=60/780) & met5 (Y=540) PG stripe clearances, full 233.5 um top channel, and 236.9 um right channel.
+@file 93: set DIE_BOX             [list 0 0 1050 830]
+@file 94: set CORE_MARGINS        [list 30 30 30 30] ;
+@file 94: # Left Bottom Right Top margins in um (10 um PG ring centered -> 10 um each side)
+@file 95: set SRAM_ORIGIN         [list 80.0 130.0]
+@file 96: set SRAM_ORIENT         "R0"
+@file 97:
+@file 98: puts "\[INFO\] Project configuration loaded successfully for $DESIGN_NAME."
+[INFO] Project configuration loaded successfully for riscv_core_top.
+#@ End verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/project_config.tcl
+@file 13: source "$PROJECT_ROOT/backend_flow/common/environment_config.tcl"
+#@ Begin verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/environment_config.tcl (pre)
+@file 1: # ==============================================================================
+@file 2: # Environment Configuration: Server, Threading, and Effort Controls
+@file 3: # ==============================================================================
+@file 4:
+@file 5: # Number of CPU threads to utilize (respect server license limits)
+@file 6: set NUM_CPUS 4
+@file 7:
+@file 8: # UI Mode & Cadence Tool Defaults
+@file 9: set GENUS_EFFORT_GENERIC  "medium"
+@file 10: set GENUS_EFFORT_MAP      "high"
+@file 11: set GENUS_EFFORT_OPT      "high"
+@file 12:
+@file 13: # Innovus Design Process Node (avoids IMPEXT-3530 threshold warnings)
+@file 14: set PROCESS_NODE_NM       130
+@file 15:
+@file 16: # Configure Multi-CPU usage across Genus and Innovus
+@file 17: if {[info commands syn_generic] ne ""} {...}
+@file 21: if {[info commands set_multi_cpu_usage] ne ""} {
+@file 22: # Supported by both Genus and Innovus
+@file 23: catch {set_multi_cpu_usage -local_cpu $NUM_CPUS}
+@file 24: }
+@file 25:
+@file 26: puts "\[INFO\] Environment configuration initialized (CPUs: $NUM_CPUS, Node: ${PROCESS_NODE_NM}nm)."
+[INFO] Environment configuration initialized (CPUs: 4, Node: 130nm).
+#@ End verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/environment_config.tcl
+@file 14:
+@file 15: set POSTROUTE_NETLIST "$OUTPUTS_DIR/innovus/${DESIGN_NAME}_postroute.v"
+@file 16: set POSTROUTE_SPEF    "$OUTPUTS_DIR/innovus/${DESIGN_NAME}.spef"
+@file 17:
+@file 18: if {![file exists $POSTROUTE_NETLIST]} {...}
+@file 21: if {![file exists $POSTROUTE_SPEF]} {...}
+@file 24:
+@file 25: # Multi-threading
+@file 26: catch {set_multi_cpu_usage -local_cpu $NUM_CPUS}
+@file 27:
+@file 28: # 1. Read Physical LEFs (resolves physical-only cells like ANTENNA so SPEF pins match 100%),
+@file 29: #    MMMC Corners/Constraints & Post-Route Netlist
+@@file 30: set_db init_read_netlist_allow_undefined_cells true
+@file 31:
+[TEMPUS] Loading physical LEF libraries...
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/lef/sky130_scl_9T.tlef ...
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/lef/sky130_scl_9T.lef ...
+Set DBUPerIGU to M2 pitch 460.
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/lef/sky130_scl_9T_phyCells.lef ...
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/lef/sky130_sram_2kbyte_1rw1r_32x512_8.lef ...
+**WARN: (IMPLF-200):	Pin 'din0[0]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[1]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[2]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[3]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[4]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[5]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[6]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[7]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[8]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[9]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[10]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[11]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[12]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[13]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[14]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[15]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[16]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[17]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[18]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-200):	Pin 'din0[19]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (EMS-62):	Message <IMPLF-200> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+**WARN: (IMPLF-201):	Pin 'dout0[0]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[1]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[2]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[3]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[4]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[5]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[6]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[7]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[8]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[9]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[10]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[11]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[12]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[13]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[14]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[15]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[16]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[17]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[18]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (IMPLF-201):	Pin 'dout0[19]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+**WARN: (EMS-62):	Message <IMPLF-201> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+
+##  Check design process and node:  
+##  Both design process and tech node are not set.
+
+#@ Begin verbose source /home/icdlab05/Desktop/riscv_project/signoff_sta/mmmc_tempus.tcl (pre)
+@file 1: # ==============================================================================
+@file 2: # MMMC Configuration for Standalone Tempus Signoff STA (100 MHz)
+@file 3: # Prefers exported post-route SDC (propagated clocks) if present.
+@file 4: # ==============================================================================
+@file 5:
+@@file 6: create_library_set -name lib_slow_ss \
+    -timing [list $LIB_SLOW_SS $LIB_SRAM_TT]
+@file 8:
+@@file 9: create_library_set -name lib_fast_ff \
+    -timing [list $LIB_FAST_FF $LIB_SRAM_TT]
+@file 11:
+@@file 12: create_library_set -name lib_typical_tt \
+    -timing [list $LIB_TYPICAL_TT $LIB_SRAM_TT]
+@file 14:
+@@file 15: create_rc_corner -name rc_corner_nominal \
+    -qrc_tech $QRC_TECH_FILE \
+    -temperature 25.0
+@file 18:
+@@file 19: create_timing_condition -name tc_max -library_sets [list lib_slow_ss]
+@@file 20: create_timing_condition -name tc_min -library_sets [list lib_fast_ff]
+@file 21:
+@@file 22: create_delay_corner -name delay_corner_max \
+    -timing_condition tc_max \
+    -rc_corner        rc_corner_nominal
+@file 25:
+@@file 26: create_delay_corner -name delay_corner_min \
+    -timing_condition tc_min \
+    -rc_corner        rc_corner_nominal
+@file 29:
+@file 30: set SIGNOFF_SDC "$OUTPUTS_DIR/innovus/${DESIGN_NAME}_postroute.sdc"
+@file 31: if {![file exists $SIGNOFF_SDC]} {...}
+@file 34:
+@@file 35: create_constraint_mode -name constraint_func \
+    -sdc_files [list $SIGNOFF_SDC]
+@file 37:
+@@file 38: create_analysis_view -name view_setup \
+    -constraint_mode constraint_func \
+    -delay_corner    delay_corner_max
+@file 41:
+@@file 42: create_analysis_view -name view_hold \
+    -constraint_mode constraint_func \
+    -delay_corner    delay_corner_min
+@file 45:
+@@file 46: set_analysis_view -setup [list view_setup] -hold [list view_hold]
+Number of views requested 1 are allowed with the current licenses... continuing with set_analysis_view.
+@file 47:
+@file 48: puts "\[TEMPUS MMMC\] Loaded SDC: $SIGNOFF_SDC"
+[TEMPUS MMMC] Loaded SDC: /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc
+#@ End verbose source /home/icdlab05/Desktop/riscv_project/signoff_sta/mmmc_tempus.tcl
+Starting library reading in 'Multi-threaded flow' (with '4' threads)
+Reading   timing library /home/icdlab05/Desktop/riscv_project/lib/sky130_ss_1.62_125_nldm.lib.
+Read 112 cells in library sky130_ss_1.62_125.
+Reading   timing library /home/icdlab05/Desktop/riscv_project/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib.
+Read 1 cells in library sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib.
+Reading   timing library /home/icdlab05/Desktop/riscv_project/lib/sky130_ff_1.98_0_nldm.lib.
+Read 112 cells in library sky130_ff_1.98_0.
+Library reading multithread flow ended.
+#% Begin Load netlist data ... (date=12/13 00:26:22, mem=1481.6M)
+*** Begin netlist parsing (mem=1811.5M) ***
+Reading verilog netlist '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.v'
+
+*** Memory Usage v#1 (Current mem = 1999.543M, initial mem = 833.609M) ***
+*** End netlist parsing (cpu=0:00:00.2, real=0:00:00.0, mem=1999.5M) ***
+#% End Load netlist data ... (date=12/13 00:26:22, total cpu=0:00:00.8, real=0:00:00.0, peak res=1622.5M, current mem=1613.7M)
+Top level cell is riscv_core_top.
+Building hierarchical netlist for Cell riscv_core_top ...
+***** UseNewTieNetMode *****.
+*** Netlist is unique.
+** info: there are 301 modules.
+** info: there are 16392 stdCell insts.
+** info: there are 0 insts with no signal pins.
+** info: there are 1 macros.
+** info: there are 16375 multi-height stdCell insts (82 stdCells)
+
+*** Memory Usage v#1 (Current mem = 2340.574M, initial mem = 833.609M) ***
+Set Default Input Pin Transition as 0.1 ps.
+**WARN: (IMPFP-3961):	The techSite 'CornerSite' has no related standard cells in the LEF/OA library. The calculations for this site type cannot be made unless standard cell models of this type exist in the LEF/OA library. Ignore this warning if the SITE is not used by the library. Alternatively, remove the SITE definition for the LEF/OA library to avoid this message.
+**WARN: (IMPFP-3961):	The techSite 'IOSite' has no related standard cells in the LEF/OA library. The calculations for this site type cannot be made unless standard cell models of this type exist in the LEF/OA library. Ignore this warning if the SITE is not used by the library. Alternatively, remove the SITE definition for the LEF/OA library to avoid this message.
+Start create_tracks
+Generated pitch 3.66 in met5 is different from 3.22 defined in technology file in preferred direction.
+Generated pitch 0.615 in met4 is different from 0.69 defined in technology file in preferred direction.
+Generated pitch 0.61 in met3 is different from 0.69 defined in technology file in preferred direction.
+Extraction setup Started for TopCell riscv_core_top 
+/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc
+Summary of Active RC-Corners : 
+ 
+ Analysis View: view_setup
+    RC-Corner Name        : rc_corner_nominal
+    RC-Corner Index       : 0
+    RC-Corner Temperature : 25 Celsius
+    RC-Corner Cap Table   : ''
+    RC-Corner PostRoute Res Factor        : 1
+    RC-Corner PostRoute Cap Factor        : 1
+    RC-Corner PostRoute XCap Factor       : 1
+    RC-Corner Technology file: '/home/icdlab05/Desktop/riscv_project/qrc/qrcTechFile_RCgen'
+ 
+ Analysis View: view_hold
+    RC-Corner Name        : rc_corner_nominal
+    RC-Corner Index       : 0
+    RC-Corner Temperature : 25 Celsius
+    RC-Corner Cap Table   : ''
+    RC-Corner PostRoute Res Factor        : 1
+    RC-Corner PostRoute Cap Factor        : 1
+    RC-Corner PostRoute XCap Factor       : 1
+    RC-Corner Technology file: '/home/icdlab05/Desktop/riscv_project/qrc/qrcTechFile_RCgen'
+Initializing multi-corner resistance tables ...
+Multithreaded Timing Analysis is initialized with 4 threads
+
+Reading timing constraints file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc' ...
+Current (total cpu=0:00:49.0, real=0:00:29.0, peak res=2314.6M, current mem=2314.6M)
+riscv_core_top
+INFO (CTE): Constraints read successfully.
+Ending "Constraint file reading stats" (total cpu=0:00:00.2, real=0:00:00.0, peak res=2357.1M, current mem=2357.1M)
+Current (total cpu=0:00:49.3, real=0:00:29.0, peak res=2357.1M, current mem=2357.1M)
+Total number of combinational cells: 85
+Total number of sequential cells: 24
+Total number of tristate cells: 3
+Total number of level shifter cells: 0
+Total number of power gating cells: 0
+Total number of isolation cells: 0
+Total number of power switch cells: 0
+Total number of pulse generator cells: 0
+Total number of always on buffers: 0
+Total number of retention cells: 0
+Total number of physical cells: 0
+List of usable buffers: BUFX16 BUFX2 BUFX4 BUFX8 CLKBUFX2 CLKBUFX4 CLKBUFX8
+Total number of usable buffers: 7
+List of unusable buffers:
+Total number of unusable buffers: 0
+List of usable inverters: CLKINVX1 INVX1 CLKINVX2 CLKINVX4 CLKINVX8 INVX16 INVX2 INVX4 INVX8
+Total number of usable inverters: 9
+List of unusable inverters:
+Total number of unusable inverters: 0
+List of identified usable delay cells: DLY1X1 DLY1X4 DLY2X4 DLY4X4
+Total number of identified usable delay cells: 4
+List of identified unusable delay cells:
+Total number of identified unusable delay cells: 0
+
+SPEF files for RC Corner rc_corner_nominal:
+Top-level spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef'.
+Start spef parsing (MEM=3014.7).
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 10 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 20 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 30 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 40 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 50 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 60 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 70 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 80 %
+Spef file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef' reading completed:: 90 %
+SPEF file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top.spef.
+Number of Resistors     : 86403
+Number of Ground Caps   : 102331
+Number of Coupling Caps : 80342
+
+End spef parsing (MEM=3034.7 CPU=0:00:01.7 REAL=0:00:00.0).
+1644 nets are missing in SPEF file. The names of these nets are saved in ./rc_corner_nominal.missing_nets.rpt.
+AAE_INFO: switching set_db delaycal_enable_si from false to true ...
+AAE_INFO: The setting is changed from false to true in set_db delaycal_enable_si
+constraint_func
+AAE_INFO: opIsDesignInPostRouteState() is 0
+AAE_INFO: deleting AAE DB in update_timing -full ...
+AAE DB initialization (MEM=3058.61 CPU=0:00:00.0 REAL=0:00:00.0) 
+AAE_INFO: resetNetProps viewIdx 0 
+AAE_INFO: resetNetProps viewIdx 1 
+Starting SI iteration 1 using Infinite Timing Windows
+Start slew iteration 
+#################################################################################
+# Design Name: riscv_core_top
+# Design Mode: 65nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: SPEF/RCDB 
+# Signoff Settings: SI On 
+#################################################################################
+Start delay calculation (fullDC) (4 T). (MEM=2390.09)
+**WARN: (IMPMSMV-1810):	Net FE_OFN12822_n, driver FE_OFC14503_n/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[2] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc
+/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc
+**WARN: (IMPMSMV-1810):	Net FE_OFN12819_n, driver FE_OFC14500_n/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[15] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12821_n, driver FE_OFC14502_n/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/web0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12820_n_4617, driver FE_OFC14501_n_4617/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[10] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12822_n, driver FE_OFC14503_n/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[2] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12819_n, driver FE_OFC14500_n/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[15] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12818_n, driver FE_OFC14499_w_imem_cen/Y (cell INVX8) voltage 1.62 does not match receiver u_sram_2kb/csb1 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12814_n, driver FE_OFC14495_n_4636/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[29] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12821_n, driver FE_OFC14502_n/Y (cell BUFX16) voltage 1.98 does not match receiver u_sram_2kb/web0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12818_n, driver FE_OFC14499_w_imem_cen/Y (cell INVX8) voltage 1.98 does not match receiver u_sram_2kb/csb1 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12820_n_4617, driver FE_OFC14501_n_4617/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[10] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12814_n, driver FE_OFC14495_n_4636/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[29] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12812_n, driver FE_OFC14493_n/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[27] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12810_n, driver FE_OFC14491_n/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/din0[23] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12809_n, driver FE_OFC14490_n/Y (cell CLKBUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[1] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12808_n, driver FE_OFC14489_n/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/csb0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12809_n, driver FE_OFC14490_n/Y (cell CLKBUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[1] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12808_n, driver FE_OFC14489_n/Y (cell BUFX16) voltage 1.98 does not match receiver u_sram_2kb/csb0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12810_n, driver FE_OFC14491_n/Y (cell BUFX16) voltage 1.98 does not match receiver u_sram_2kb/din0[23] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12812_n, driver FE_OFC14493_n/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[27] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12806_n, driver FE_OFC14487_n_4612/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/din0[5] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (EMS-62):	Message <IMPMSMV-1810> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12795_n, driver FE_OFC14476_n_4574/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/din0[3] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12799_n, driver FE_OFC14480_n_4614/Y (cell CLKBUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[7] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (EMS-62):	Message <IMPMSMV-1810> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+End delay calculation. (MEM=2416.64 CPU=0:00:05.0 REAL=0:00:01.0)
+End delay calculation (fullDC). (MEM=2413.73 CPU=0:00:05.7 REAL=0:00:02.0)
+update aggressor slew in non distributed run
+End Slew iteration 
+Start delay calculation (fullDC) (4 T). (MEM=2413.74)
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  100.0 percent of the nets selected for SI analysis
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  100.0 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2531.04 CPU=0:00:16.8 REAL=0:00:04.0)
+End delay calculation (fullDC). (MEM=2531.04 CPU=0:00:16.8 REAL=0:00:05.0)
+esiiDumpWaveformsThread is successfull 1 
+Save waveform /tmp/ssv_tmpdir_3852_YAnHod/.AAE_lhFiQ2/.AAE_3852/waveform.data in separate thread...
+Finish pthread dumping compressed waveforms.
+Loading CTE timing window with TwFlowType 0...(CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 4419.7M)
+Loading CTE timing window is completed (CPU = 0:00:00.3, REAL = 0:00:00.0, MEM = 4419.7M)
+Starting SI iteration 2
+Start delay calculation (fullDC) (4 T). (MEM=2552.25)
+Glitch Analysis: View view_setup -- Total Number of Nets Skipped = 0. 
+Glitch Analysis: View view_setup -- Total Number of Nets Analyzed = 0. 
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  5.0 percent of the nets selected for SI analysis
+Glitch Analysis: View view_hold -- Total Number of Nets Skipped = 582. 
+Glitch Analysis: View view_hold -- Total Number of Nets Analyzed = 18597. 
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  0.8 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2577.34 CPU=0:00:02.0 REAL=0:00:00.0)
+End delay calculation (fullDC). (MEM=2569.32 CPU=0:00:02.2 REAL=0:00:00.0)
+Swap out waveforms (MEM=3334.29 CPU=0:00:00.0 REAL=0:00:00.0) 
+Save and delete waveform data /tmp/ssv_tmpdir_3852_YAnHod/.AAE_lhFiQ2/.AAE_3852/waveform.data ...
+Finish pthread dumping timing data and compressed waveforms.
+[TEMPUS] Generating Signoff Timing, SI & Constraint Reports in /home/icdlab05/Desktop/riscv_project/signoff_sta/reports...
+[TEMPUS] Running SRAM corner sensitivity (+10% late / -10% early derate on u_sram_2kb)...
+AAE_INFO: opIsDesignInPostRouteState() is 0
+AAE_INFO: deleting AAE DB in update_timing -full ...
+AAE DB initialization (MEM=3088.11 CPU=0:00:00.0 REAL=0:00:00.0) 
+AAE_INFO: resetNetProps viewIdx 0 
+AAE_INFO: resetNetProps viewIdx 1 
+Starting SI iteration 1 using Infinite Timing Windows
+Start slew iteration 
+#################################################################################
+# Design Name: riscv_core_top
+# Design Mode: 65nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: SPEF/RCDB 
+# Signoff Settings: SI On 
+#################################################################################
+Start delay calculation (fullDC) (4 T). (MEM=2446)
+**WARN: (IMPMSMV-1810):	Net FE_OFN12819_n, driver FE_OFC14500_n/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[15] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc
+/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/riscv_core_top_postroute.sdc
+**WARN: (IMPMSMV-1810):	Net FE_OFN12820_n_4617, driver FE_OFC14501_n_4617/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[10] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12819_n, driver FE_OFC14500_n/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[15] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12822_n, driver FE_OFC14503_n/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[2] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12821_n, driver FE_OFC14502_n/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/web0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12818_n, driver FE_OFC14499_w_imem_cen/Y (cell INVX8) voltage 1.62 does not match receiver u_sram_2kb/csb1 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12820_n_4617, driver FE_OFC14501_n_4617/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[10] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12818_n, driver FE_OFC14499_w_imem_cen/Y (cell INVX8) voltage 1.98 does not match receiver u_sram_2kb/csb1 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12821_n, driver FE_OFC14502_n/Y (cell BUFX16) voltage 1.98 does not match receiver u_sram_2kb/web0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12814_n, driver FE_OFC14495_n_4636/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[29] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12822_n, driver FE_OFC14503_n/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[2] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12814_n, driver FE_OFC14495_n_4636/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[29] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12812_n, driver FE_OFC14493_n/Y (cell BUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[27] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12810_n, driver FE_OFC14491_n/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/din0[23] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12808_n, driver FE_OFC14489_n/Y (cell BUFX16) voltage 1.62 does not match receiver u_sram_2kb/csb0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12809_n, driver FE_OFC14490_n/Y (cell CLKBUFX8) voltage 1.62 does not match receiver u_sram_2kb/din0[1] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_setup.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12810_n, driver FE_OFC14491_n/Y (cell BUFX16) voltage 1.98 does not match receiver u_sram_2kb/din0[23] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12812_n, driver FE_OFC14493_n/Y (cell BUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[27] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12808_n, driver FE_OFC14489_n/Y (cell BUFX16) voltage 1.98 does not match receiver u_sram_2kb/csb0 (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (IMPMSMV-1810):	Net FE_OFN12809_n, driver FE_OFC14490_n/Y (cell CLKBUFX8) voltage 1.98 does not match receiver u_sram_2kb/din0[1] (cell sky130_sram_2kbyte_1rw1r_32x512_8) voltage 1.8 for view view_hold.
+**WARN: (EMS-62):	Message <IMPMSMV-1810> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+**WARN: (EMS-62):	Message <IMPMSMV-1810> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+**WARN: (EMS-62):	Message <IMPMSMV-1810> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+**WARN: (EMS-62):	Message <IMPMSMV-1810> has exceeded the default message display limit of 20.
+To avoid this warning, increase the display limit per unique message by
+using the set_message -limit <number> command.
+The message limit can be removed by using the set_message -no_limit command.
+Note that setting a very large number using the set_message -limit command
+or removing the message limit using the set_message -no_limit command can
+significantly increase the log file size.
+To suppress a message, use the set_message -suppress command.
+End delay calculation. (MEM=2460.95 CPU=0:00:05.3 REAL=0:00:01.0)
+End delay calculation (fullDC). (MEM=2456.95 CPU=0:00:06.0 REAL=0:00:01.0)
+update aggressor slew in non distributed run
+End Slew iteration 
+Start delay calculation (fullDC) (4 T). (MEM=2456.85)
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  100.0 percent of the nets selected for SI analysis
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  100.0 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2572.78 CPU=0:00:17.1 REAL=0:00:05.0)
+End delay calculation (fullDC). (MEM=2572.78 CPU=0:00:17.1 REAL=0:00:05.0)
+esiiDumpWaveformsThread is successfull 1 
+Save waveform /tmp/ssv_tmpdir_3852_YAnHod/.AAE_LM5KaT/.AAE_3852/waveform.data in separate thread...
+Finish pthread dumping compressed waveforms.
+Loading CTE timing window with TwFlowType 0...(CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 4529.5M)
+Loading CTE timing window is completed (CPU = 0:00:00.3, REAL = 0:00:00.0, MEM = 4529.5M)
+Starting SI iteration 2
+Start delay calculation (fullDC) (4 T). (MEM=2588.36)
+Glitch Analysis: View view_setup -- Total Number of Nets Skipped = 0. 
+Glitch Analysis: View view_setup -- Total Number of Nets Analyzed = 0. 
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  5.1 percent of the nets selected for SI analysis
+Glitch Analysis: View view_hold -- Total Number of Nets Skipped = 582. 
+Glitch Analysis: View view_hold -- Total Number of Nets Analyzed = 18597. 
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18826,  0.8 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2610.7 CPU=0:00:02.0 REAL=0:00:01.0)
+End delay calculation (fullDC). (MEM=2602.67 CPU=0:00:02.3 REAL=0:00:01.0)
+Swap out waveforms (MEM=3412.12 CPU=0:00:00.0 REAL=0:00:00.0) 
+Save and delete waveform data /tmp/ssv_tmpdir_3852_YAnHod/.AAE_LM5KaT/.AAE_3852/waveform.data ...
+Finish pthread dumping timing data and compressed waveforms.
+[TEMPUS PASS] Signoff STA complete. Reports written to /home/icdlab05/Desktop/riscv_project/signoff_sta/reports
+@file 32: if {[catch {
+@file 33:     if {[info exists ALL_LEF_FILES] && [llength $ALL_LEF_FILES] > 0} {
+@file 34:         puts "\[TEMPUS\] Loading physical LEF libraries..."
+@file 35:         if {[catch {read_physical -lefs $ALL_LEF_FILES} _phys_err]} {
+@file 36:             puts "\[TEMPUS WARN\] read_physical -lefs skipped/failed: $_phys_err"
+@file 37:         }
+@file 38:     }
+@file 39: 
+@file 40:     read_mmmc "$STA_DIR/mmmc_tempus.tcl"
+@file 41:     read_netlist $POSTROUTE_NETLIST
+@file 42:     init_design
+@file 43: 
+@file 44:     # 2. Read Post-Route Parasitics (SPEF)
+@file 45:     read_spef -rc_corner rc_corner_nominal $POSTROUTE_SPEF
+@file 46: 
+@file 47:     # 3. Signoff Analysis Settings (OCV + CPPR + Crosstalk SI)
+@file 48:     set_db timing_analysis_type ocv
+@file 49:     set_db timing_analysis_cppr both
+@file 50:     set_db delaycal_enable_si true
+@file 51:     catch {set_db si_glitch_enable_report true}
+@file 52: 
+@file 53:     # Enforce clock-level propagated mode so check_timing does not flag VCLK as ideal_clock_waveform
+@file 54:     # (post-route SDC sets port-level set_propagated_clock [get_ports i_clk] alongside set_clock_transition)
+@file 55:     catch {
+@file 56:         set_interactive_constraint_modes [all_constraint_modes -active]
+@file 57:         set_propagated_clock [get_clocks VCLK]
+@file 58:         set_interactive_constraint_modes {}
+@file 59:     }
+@file 60: 
+@file 61:     update_timing -full
+@file 62: 
+@file 63:     # 4. Generate Signoff STA Reports (OCV + CPPR + SI)
+@file 64:     puts "\[TEMPUS\] Generating Signoff Timing, SI & Constraint Reports in $REPORTS_STA..."
+@file 65: 
+@file 66:     check_timing -verbose > "$REPORTS_STA/check_timing.rpt"
+@file 67:     catch {report_timing_summary > "$REPORTS_STA/timing_summary.rpt"}
+@file 68:     catch {report_analysis_summary > "$REPORTS_STA/analysis_summary.rpt"}
+@file 69:     catch {report_noise > "$REPORTS_STA/si_noise.rpt"}
+@file 70: 
+@file 71:     report_timing -late  -max_paths 50 -path_type full_clock > "$REPORTS_STA/setup_late_max50.rpt"
+@file 72:     report_timing -early -max_paths 50 -path_type full_clock > "$REPORTS_STA/hold_early_max50.rpt"
+@file 73: 
+@file 74:     # Check I/O APB paths & Reset path
+@file 75:     catch {report_timing -from [get_ports {i_apb_*}] -late -max_paths 20 > "$REPORTS_STA/io_apb_in_setup.rpt"}
+@file 76:     catch {report_timing -to   [get_ports {o_apb_*}] -late -max_paths 20 > "$REPORTS_STA/io_apb_out_setup.rpt"}
+@file 77:     catch {report_timing -from [get_ports i_rst_n] -unconstrained -max_paths 10 > "$REPORTS_STA/reset_path_check.rpt"}
+@file 78: 
+@file 79:     report_constraint -all_violators > "$REPORTS_STA/all_violators.rpt"
+@file 80: 
+@file 81:     # 5. SRAM TT-Only Corner Sensitivity Check (+10% Late / -10% Early derate on u_sram_2kb)
+@file 82:     set _sram_cell [get_cells -quiet u_sram_2kb]
+@file 83:     if {[llength $_sram_cell] > 0} {
+@file 84:         puts "\[TEMPUS\] Running SRAM corner sensitivity (+10% late / -10% early derate on u_sram_2kb)..."
+@file 85:         set_timing_derate -delay_corner delay_corner_max -late  1.10 -cell_delay -cell_check $_sram_cell
+@file 86:         set_timing_derate -delay_corner delay_corner_min -early 0.90 -cell_delay -cell_check $_sram_cell
+@file 87:         update_timing -full
+@file 88:         catch {report_timing_summary > "$REPORTS_STA/timing_summary_sram_derated.rpt"}
+@file 89:         report_timing -late  -max_paths 20 -path_type full_clock > "$REPORTS_STA/setup_late_sram_derated.rpt"
+@file 90:         report_timing -early -max_paths 20 -path_type full_clock > "$REPORTS_STA/hold_early_sram_derated.rpt"
+@file 91:         reset_timing_derate
+@file 92:     }
+@file 93: 
+@file 94:     puts "\[TEMPUS PASS\] Signoff STA complete. Reports written to $REPORTS_STA"
+@file 95: } err]} {...}
+@file 99: exit 0
+
+*** Memory Usage v#1 (Current mem = 3379.848M, initial mem = 833.609M) ***
+
+*** Summary of all messages that are not suppressed in this session:
+Severity  ID               Count  Summary                                  
+WARNING   IMPLF-200           60  Pin '%s' in macro '%s' has no ANTENNAGAT...
+WARNING   IMPLF-201           64  Pin '%s' in macro '%s' has no ANTENNADIF...
+WARNING   IMPFP-3961           2  The techSite '%s' has no related standar...
+WARNING   IMPMSMV-1810       481  Net %s, driver %s (cell %s) voltage %g d...
+*** Message Summary: 607 warning(s), 0 error(s)
+
+--- Ending "Tempus Timing Solution" (totcpu=0:02:10, real=0:00:59.0, mem=3379.8M) ---

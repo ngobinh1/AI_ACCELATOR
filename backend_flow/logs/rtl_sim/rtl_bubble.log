@@ -1,0 +1,483 @@
+xrun(64): 24.09-s013: (c) Copyright 1995-2025 Cadence Design Systems, Inc.
+TOOL:	xrun(64)	24.09-s013: Started on Dec 12, 2026 at 23:30:34 +07
+xrun
+	-64bit
+	-timescale 1ns/1ps
+	+incdir+rtl/defines
+	rtl/bus/apb_bridge.v
+	rtl/core/be_gen.v
+	rtl/core/st_align.v
+	rtl/core/load_align.v
+	rtl/core/imm_gen.v
+	rtl/core/instruction_decoder.v
+	rtl/core/branch_comparator.v
+	rtl/core/alu.v
+	rtl/core/booth_multiplier_32b.v
+	rtl/core/simd_mac_unit.v
+	rtl/core/register_file.v
+	rtl/core/rvc_decompressor.v
+	rtl/core/sync_2ff.v
+	rtl/core/csr.v
+	rtl/core/forwarding_unit.v
+	rtl/core/hazard_unit.v
+	rtl/core/stage_if.v
+	rtl/core/pipe_reg_if_id.v
+	rtl/core/stage_id_ex.v
+	rtl/core/pipe_reg_ex_mem.v
+	rtl/core/stage_mem_wb.v
+	rtl/memory/sky130_sram_2kbyte_1rw1r_32x512_8.v
+	rtl/core/core_top.v
+	gls_regression/tb_gls_100MHz.v
+	-l /home/icdlab05/Desktop/riscv_project/backend_flow/logs/rtl_sim/rtl_bubble.log
+file: rtl/bus/apb_bridge.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+(`include file: rtl/defines/riscv_core_defines.vh line 18, file: rtl/bus/apb_bridge.v line 33)
+	module worklib.apb_bridge:v
+		errors: 0, warnings: 8
+file: rtl/core/be_gen.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.be_gen:v
+		errors: 0, warnings: 8
+file: rtl/core/st_align.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.st_align:v
+		errors: 0, warnings: 8
+file: rtl/core/load_align.v
+	module worklib.load_align:v
+		errors: 0, warnings: 0
+file: rtl/core/imm_gen.v
+	module worklib.imm_gen:v
+		errors: 0, warnings: 0
+file: rtl/core/instruction_decoder.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.instruction_decoder:v
+		errors: 0, warnings: 8
+file: rtl/core/branch_comparator.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.branch_comparator:v
+		errors: 0, warnings: 8
+file: rtl/core/alu.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.alu:v
+		errors: 0, warnings: 8
+file: rtl/core/booth_multiplier_32b.v
+	module worklib.booth_multiplier_32b:v
+		errors: 0, warnings: 0
+file: rtl/core/simd_mac_unit.v
+	module worklib.simd_mac_unit:v
+		errors: 0, warnings: 0
+file: rtl/core/register_file.v
+	module worklib.register_file:v
+		errors: 0, warnings: 0
+file: rtl/core/rvc_decompressor.v
+	module worklib.rvc_decompressor:v
+		errors: 0, warnings: 0
+file: rtl/core/sync_2ff.v
+	module worklib.sync_2ff:v
+		errors: 0, warnings: 0
+file: rtl/core/csr.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.CSR_Unit:v
+		errors: 0, warnings: 8
+file: rtl/core/forwarding_unit.v
+	module worklib.forwarding_unit:v
+		errors: 0, warnings: 0
+file: rtl/core/hazard_unit.v
+	module worklib.hazard_unit:v
+		errors: 0, warnings: 0
+file: rtl/core/stage_if.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.stage_if:v
+		errors: 0, warnings: 8
+file: rtl/core/pipe_reg_if_id.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.pipe_reg_if_id:v
+		errors: 0, warnings: 8
+file: rtl/core/stage_id_ex.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.stage_id_ex:v
+		errors: 0, warnings: 8
+file: rtl/core/pipe_reg_ex_mem.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.pipe_reg_ex_mem:v
+		errors: 0, warnings: 8
+file: rtl/core/stage_mem_wb.v
+	module worklib.stage_mem_wb:v
+		errors: 0, warnings: 0
+file: rtl/memory/sky130_sram_2kbyte_1rw1r_32x512_8.v
+	module worklib.sky130_sram_2kbyte_1rw1r_32x512_8:v
+		errors: 0, warnings: 0
+file: rtl/core/core_top.v
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                      |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|38): non-printable character (0xc3) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                       |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|39): non-printable character (0xa2) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|44): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|45): non-printable character (0xbb) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                              |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|46): non-printable character (0x87) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                           |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|59): non-printable character (0xe1) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                            |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|60): non-printable character (0xba) ignored.
+`define SUBTYPE_BIT    30    // Bit phân biệt ADD/SUB hoặc SRL/SRA
+                                                             |
+xmvlog: *W,NONPRT (rtl/defines/riscv_core_defines.vh,18|61): non-printable character (0xb7) ignored.
+	module worklib.riscv_core_top:v
+		errors: 0, warnings: 8
+file: gls_regression/tb_gls_100MHz.v
+	module worklib.tb_gls_100MHz:v
+		errors: 0, warnings: 0
+		Caching library 'worklib' ....... Done
+	Elaborating the design hierarchy:
+	Top level design units:
+		tb_gls_100MHz
+	Building instance overlay tables: .................... Done
+	Generating native compiled code:
+		worklib.CSR_Unit:v <0x037ed737>
+			streams:  21, words:  9373
+		worklib.hazard_unit:v <0x62054930>
+			streams:   3, words:   704
+		worklib.load_align:v <0x77cff798>
+			streams:   1, words:  1262
+		worklib.st_align:v <0x4bb1d679>
+			streams:   0, words:     0
+		worklib.stage_mem_wb:v <0x14f2ef0f>
+			streams:   6, words:  1666
+		worklib.pipe_reg_ex_mem:v <0x7f82ea04>
+			streams:   4, words:  7534
+		worklib.branch_comparator:v <0x5b1f34e1>
+			streams:   1, words:   594
+		worklib.simd_mac_unit:v <0x699e28f4>
+			streams:   9, words:  2395
+		worklib.booth_multiplier_32b:v <0x1a36c4c2>
+			streams:  18, words:  6739
+		worklib.alu:v <0x25991890>
+			streams:   6, words:  3052
+		worklib.register_file:v <0x15bde956>
+			streams:   5, words:  1779
+		worklib.imm_gen:v <0x0485fbb8>
+			streams:   1, words:   890
+		worklib.instruction_decoder:v <0x6c4658ec>
+			streams:   3, words: 13348
+		worklib.stage_id_ex:v <0x3c0c3a5d>
+			streams:  19, words:  4785
+		worklib.forwarding_unit:v <0x2b123628>
+			streams:   5, words:  1726
+		worklib.pipe_reg_if_id:v <0x0d8bb0fa>
+			streams:   4, words:  3335
+		worklib.rvc_decompressor:v <0x4149b3e7>
+			streams:   2, words:  8397
+		worklib.stage_if:v <0x503ea3b9>
+			streams:  44, words: 16025
+		worklib.apb_bridge:v <0x1c74da80>
+			streams:   6, words:  1701
+		worklib.sync_2ff:v <0x6e7e44a3>
+			streams:   3, words:   754
+		worklib.st_align:v <0x38e64c6a>
+			streams:   1, words:  1014
+		worklib.be_gen:v <0x30aab8d3>
+			streams:   1, words:   926
+		worklib.riscv_core_top:v <0x01c5ac3d>
+			streams:   8, words:  1786
+		worklib.tb_gls_100MHz:v <0x3b56c9fe>
+			streams:   8, words: 14955
+		worklib.sky130_sram_2kbyte_1rw1r_32x512_8:v <0x3240b455>
+			streams:   6, words:  3818
+	Building instance specific data structures.
+	Loading native compiled code:     .................... Done
+	Design hierarchy summary:
+		                 Instances  Unique
+		Modules:                28      24
+		Registers:             137     131
+		Scalar wires:          142       -
+		Vectored wires:        154       -
+		Always blocks:          44      40
+		Initial blocks:          6       6
+		Cont. assignments:      82     202
+		Pseudo assignments:     11       -
+		Process Clocks:         17       4
+		Simulation timescale:  1ps
+	Writing initial simulation snapshot: worklib.tb_gls_100MHz:v
+Loading snapshot worklib.tb_gls_100MHz:v .................... Done
+xcelium> source /eda/XCELIUM2409/tools/xcelium/files/xmsimrc
+xcelium> run
+============================================================
+  POST-ROUTE 100 MHz GATE-LEVEL SIMULATION (BUBBLE SORT)    
+  Array start word: u_sram_2kb.mem[44]                     
+============================================================
+[GLS 100MHz PASS] Sorted array verified after 414 cycles!
+  Final array: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
+Simulation complete via $finish(1) at time 4175 NS + 0
+./gls_regression/tb_gls_100MHz.v:116                     $finish;
+xcelium> exit
+TOOL:	xrun(64)	24.09-s013: Exiting on Dec 12, 2026 at 23:30:36 +07  (total: 00:00:02)

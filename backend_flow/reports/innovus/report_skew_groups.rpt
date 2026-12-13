@@ -1,0 +1,343 @@
+Updating ideal nets and annotations...
+Clock tree spec update: Ideal nets, transition and delay annotations were updated to match active timing constraints.
+Updating ideal nets and annotations done. (took cpu=0:00:00.0 real=0:00:00.0)
+No differences between SDC and CTS ideal net status found.
+Clock tree timing engine global stage delay update for delay_corner_max:setup.early...
+Clock tree timing engine global stage delay update for delay_corner_max:setup.early done. (took cpu=0:00:00.2 real=0:00:00.1)
+Clock tree timing engine global stage delay update for delay_corner_max:setup.late...
+Clock tree timing engine global stage delay update for delay_corner_max:setup.late done. (took cpu=0:00:00.1 real=0:00:00.0)
+Clock tree timing engine global stage delay update for delay_corner_min:hold.early...
+Clock tree timing engine global stage delay update for delay_corner_min:hold.early done. (took cpu=0:00:00.1 real=0:00:00.0)
+Clock tree timing engine global stage delay update for delay_corner_min:hold.late...
+Clock tree timing engine global stage delay update for delay_corner_min:hold.late done. (took cpu=0:00:00.1 real=0:00:00.0)
+
+Skew Group Structure:
+=====================
+
+---------------------------------------------------------------------------
+Skew Group              Sources    Constrained Sinks    Unconstrained Sinks
+---------------------------------------------------------------------------
+VCLK/constraint_func       1             1879                    0
+---------------------------------------------------------------------------
+
+Skew Group Summary:
+===================
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Timing Corner                   Skew Group              ID Target    Min ID    Max ID    Avg ID    Std.Dev. ID    Skew Target Type    Skew Target    Skew     Skew window occupancy
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+delay_corner_max:setup.early    VCLK/constraint_func        -        1.165     1.259     1.221        0.020       ignored                  -         0.094              -
+delay_corner_max:setup.late     VCLK/constraint_func    none         1.147     1.284     1.240        0.022       explicit             0.210         0.137    100% {1.147, 1.284}
+delay_corner_min:hold.early     VCLK/constraint_func        -        0.428     0.549     0.492        0.042       ignored                  -         0.122              -
+delay_corner_min:hold.late      VCLK/constraint_func        -        0.433     0.559     0.500        0.045       ignored                  -         0.126              -
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+* - indicates that target was not met.
+
+Skew Group Min/Max path pins:
+=============================
+
+--------------------------------------------------------------------------------------------
+Timing Corner                   Skew Group              Min ID    PathID    Max ID    PathID
+--------------------------------------------------------------------------------------------
+delay_corner_max:setup.early    VCLK/constraint_func    1.165       1       1.259       2
+-    min u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+-    max u_stage_if/r_fifo_data_reg[1][28]/CK
+delay_corner_max:setup.late     VCLK/constraint_func    1.147       3       1.284       4
+-    min u_sram_2kb/clk1
+-    max u_stage_if/r_fifo_data_reg[1][28]/CK
+delay_corner_min:hold.early     VCLK/constraint_func    0.428       5       0.549       6
+-    min u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+-    max u_stage_if/r_fifo_data_reg[1][28]/CK
+delay_corner_min:hold.late      VCLK/constraint_func    0.433       7       0.559       8
+-    min u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+-    max u_stage_if/r_fifo_data_reg[1][28]/CK
+--------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_max:setup.early, min clock_path:
+======================================================================
+
+PathID    : 1
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+Delay     : 1.165
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.217  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00121/A
+-     BUFX8     rise   0.009   0.009   0.018  -      (864.340,148.580)   494.160   -       
+CTS_ccl_a_buf_00121/Y
+-     BUFX8     rise   0.165   0.173   0.083  0.044  (865.720,146.740)     3.220      9    
+RC_CG_REBALANCE_HIER_INST32326/RC_CGIC_INST/CK
+-     ICGX4     rise   0.001   0.174   0.083  -      (799.940,157.320)    76.360   -       
+RC_CG_REBALANCE_HIER_INST32326/RC_CGIC_INST/ECK
+-     ICGX4     rise   0.771   0.945   0.083  0.007  (794.880,157.320)     5.060      1    
+CTS_ccl_a_buf_00060/A
+-     BUFX8     rise   0.000   0.945   0.083  -      (789.820,156.860)     5.520   -       
+CTS_ccl_a_buf_00060/Y
+-     BUFX8     rise   0.219   1.164   0.108  0.064  (788.440,155.020)     3.220     16    
+u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+-     DFFX1     rise   0.001   1.165   0.108  -      (795.340,168.820)    20.700   -       
+-------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_max:setup.early, max clock_path:
+======================================================================
+
+PathID    : 2
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_if/r_fifo_data_reg[1][28]/CK
+Delay     : 1.259
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.217  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00123/A
+-     BUFX16    rise   0.001   0.001   0.004  -      (982.560,437.920)    86.600   -       
+CTS_ccl_a_buf_00123/Y
+-     BUFX16    rise   0.204   0.205   0.125  0.140  (981.180,438.840)     2.300      9    
+CTS_ccl_a_buf_00122/A
+-     BUFX8     rise   0.004   0.209   0.125  -      (747.040,557.060)   352.360   -       
+CTS_ccl_a_buf_00122/Y
+-     BUFX8     rise   0.268   0.477   0.146  0.094  (745.660,558.900)     3.220      2    
+CTS_ccl_a_buf_00118/A
+-     BUFX16    rise   0.004   0.481   0.146  -      (376.740,562.120)   372.140   -       
+CTS_ccl_a_buf_00118/Y
+-     BUFX16    rise   0.272   0.753   0.126  0.141  (375.360,563.040)     2.300      3    
+CTS_ccl_a_buf_00110/A
+-     BUFX8     rise   0.006   0.758   0.126  -      (90.160,639.860)    362.020   -       
+CTS_ccl_a_buf_00110/Y
+-     BUFX8     rise   0.238   0.997   0.105  0.063  (91.540,641.700)      3.220      5    
+CTS_ccl_a_buf_00002/A
+-     BUFX8     rise   0.001   0.998   0.105  -      (102.580,639.860)    12.880   -       
+CTS_ccl_a_buf_00002/Y
+-     BUFX8     rise   0.259   1.257   0.146  0.092  (103.960,641.700)     3.220     19    
+u_stage_if/r_fifo_data_reg[1][28]/CK
+-     DFFRX1    rise   0.002   1.259   0.146  -      (231.840,616.400)   153.180   -       
+-------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_max:setup.late, min clock_path:
+=====================================================================
+
+PathID    : 3
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_sram_2kb/clk1
+Delay     : 1.147
+
+-----------------------------------------------------------------------------------------------------------------------------------
+Name  Lib cell                           Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status  Voltage
+                                                (ns)   (ns)     (ns)   (pF)                       (um)                      (mV)
+-- Clockpath trace ----------------------------------------------------------------------------------------------------------------
+i_clk
+-     -                                  rise   -       0.000   0.003  0.217  (1050.180,456.900)  -           5             -
+CTS_ccl_a_buf_00123/A
+-     BUFX16                             rise   0.001   0.001   0.004  -      (982.560,437.920)    86.600   -                1.620
+CTS_ccl_a_buf_00123/Y
+-     BUFX16                             rise   0.205   0.206   0.127  0.140  (981.180,438.840)     2.300     9              1.620
+CTS_ccl_a_buf_00122/A
+-     BUFX8                              rise   0.004   0.211   0.127  -      (747.040,557.060)   352.360   -                1.620
+CTS_ccl_a_buf_00122/Y
+-     BUFX8                              rise   0.273   0.484   0.153  0.094  (745.660,558.900)     3.220     2              1.620
+CTS_ccl_a_buf_00117/A
+-     BUFX16                             rise   0.001   0.485   0.153  -      (730.940,562.120)    17.940   -                1.620
+CTS_ccl_a_buf_00117/Y
+-     BUFX16                             rise   0.263   0.749   0.110  0.114  (729.560,563.040)     2.300     5              1.620
+CTS_ccl_a_buf_00044/A
+-     BUFX16                             rise   0.002   0.751   0.110  -      (733.240,549.240)    17.480   -                1.620
+CTS_ccl_a_buf_00044/Y
+-     BUFX16                             rise   0.173   0.923   0.037  0.009  (734.620,548.320)     2.300     1              1.620
+u_sram_2kb/clk1
+-     sky130_sram_2kbyte_1rw1r_32x512_8  rise   0.003   0.927   0.054  -      (734.350,546.010)     2.580   -                1.800
+Pin Insertion delay
+-     -                                  rise   0.220   1.147   -      -      -                   -         -       -        1.800
+-----------------------------------------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_max:setup.late, max clock_path:
+=====================================================================
+
+PathID    : 4
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_if/r_fifo_data_reg[1][28]/CK
+Delay     : 1.284
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.217  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00123/A
+-     BUFX16    rise   0.001   0.001   0.004  -      (982.560,437.920)    86.600   -       
+CTS_ccl_a_buf_00123/Y
+-     BUFX16    rise   0.205   0.206   0.127  0.140  (981.180,438.840)     2.300      9    
+CTS_ccl_a_buf_00122/A
+-     BUFX8     rise   0.004   0.211   0.127  -      (747.040,557.060)   352.360   -       
+CTS_ccl_a_buf_00122/Y
+-     BUFX8     rise   0.273   0.484   0.153  0.094  (745.660,558.900)     3.220      2    
+CTS_ccl_a_buf_00118/A
+-     BUFX16    rise   0.004   0.488   0.153  -      (376.740,562.120)   372.140   -       
+CTS_ccl_a_buf_00118/Y
+-     BUFX16    rise   0.277   0.766   0.129  0.141  (375.360,563.040)     2.300      3    
+CTS_ccl_a_buf_00110/A
+-     BUFX8     rise   0.006   0.772   0.129  -      (90.160,639.860)    362.020   -       
+CTS_ccl_a_buf_00110/Y
+-     BUFX8     rise   0.245   1.016   0.111  0.063  (91.540,641.700)      3.220      5    
+CTS_ccl_a_buf_00002/A
+-     BUFX8     rise   0.001   1.017   0.111  -      (102.580,639.860)    12.880   -       
+CTS_ccl_a_buf_00002/Y
+-     BUFX8     rise   0.264   1.282   0.148  0.092  (103.960,641.700)     3.220     19    
+u_stage_if/r_fifo_data_reg[1][28]/CK
+-     DFFRX1    rise   0.002   1.284   0.148  -      (231.840,616.400)   153.180   -       
+-------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_min:hold.early, min clock_path:
+=====================================================================
+
+PathID    : 5
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+Delay     : 0.428
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.214  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00121/A
+-     BUFX8     rise   0.009   0.009   0.018  -      (864.340,148.580)   494.160   -       
+CTS_ccl_a_buf_00121/Y
+-     BUFX8     rise   0.076   0.084   0.040  0.044  (865.720,146.740)     3.220      9    
+RC_CG_REBALANCE_HIER_INST32326/RC_CGIC_INST/CK
+-     ICGX4     rise   0.001   0.085   0.040  -      (799.940,157.320)    76.360   -       
+RC_CG_REBALANCE_HIER_INST32326/RC_CGIC_INST/ECK
+-     ICGX4     rise   0.253   0.338   0.027  0.007  (794.880,157.320)     5.060      1    
+CTS_ccl_a_buf_00060/A
+-     BUFX8     rise   0.000   0.339   0.027  -      (789.820,156.860)     5.520   -       
+CTS_ccl_a_buf_00060/Y
+-     BUFX8     rise   0.089   0.427   0.053  0.065  (788.440,155.020)     3.220     16    
+u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+-     DFFX1     rise   0.001   0.428   0.053  -      (795.340,168.820)    20.700   -       
+-------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_min:hold.early, max clock_path:
+=====================================================================
+
+PathID    : 6
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_if/r_fifo_data_reg[1][28]/CK
+Delay     : 0.549
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.214  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00123/A
+-     BUFX16    rise   0.001   0.001   0.004  -      (982.560,437.920)    86.600   -       
+CTS_ccl_a_buf_00123/Y
+-     BUFX16    rise   0.097   0.099   0.063  0.140  (981.180,438.840)     2.300      9    
+CTS_ccl_a_buf_00122/A
+-     BUFX8     rise   0.004   0.103   0.064  -      (747.040,557.060)   352.360   -       
+CTS_ccl_a_buf_00122/Y
+-     BUFX8     rise   0.111   0.214   0.071  0.093  (745.660,558.900)     3.220      2    
+CTS_ccl_a_buf_00118/A
+-     BUFX16    rise   0.004   0.218   0.071  -      (376.740,562.120)   372.140   -       
+CTS_ccl_a_buf_00118/Y
+-     BUFX16    rise   0.115   0.334   0.064  0.140  (375.360,563.040)     2.300      3    
+CTS_ccl_a_buf_00110/A
+-     BUFX8     rise   0.006   0.339   0.064  -      (90.160,639.860)    362.020   -       
+CTS_ccl_a_buf_00110/Y
+-     BUFX8     rise   0.098   0.438   0.050  0.062  (91.540,641.700)      3.220      5    
+CTS_ccl_a_buf_00002/A
+-     BUFX8     rise   0.001   0.439   0.050  -      (102.580,639.860)    12.880   -       
+CTS_ccl_a_buf_00002/Y
+-     BUFX8     rise   0.109   0.547   0.072  0.094  (103.960,641.700)     3.220     19    
+u_stage_if/r_fifo_data_reg[1][28]/CK
+-     DFFRX1    rise   0.002   0.549   0.072  -      (231.840,616.400)   153.180   -       
+-------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_min:hold.late, min clock_path:
+====================================================================
+
+PathID    : 7
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+Delay     : 0.433
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.214  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00121/A
+-     BUFX8     rise   0.009   0.009   0.018  -      (864.340,148.580)   494.160   -       
+CTS_ccl_a_buf_00121/Y
+-     BUFX8     rise   0.077   0.086   0.041  0.044  (865.720,146.740)     3.220      9    
+RC_CG_REBALANCE_HIER_INST32326/RC_CGIC_INST/CK
+-     ICGX4     rise   0.001   0.086   0.041  -      (799.940,157.320)    76.360   -       
+RC_CG_REBALANCE_HIER_INST32326/RC_CGIC_INST/ECK
+-     ICGX4     rise   0.255   0.341   0.029  0.007  (794.880,157.320)     5.060      1    
+CTS_ccl_a_buf_00060/A
+-     BUFX8     rise   0.000   0.341   0.029  -      (789.820,156.860)     5.520   -       
+CTS_ccl_a_buf_00060/Y
+-     BUFX8     rise   0.091   0.432   0.055  0.065  (788.440,155.020)     3.220     16    
+u_stage_id_ex_u_register_file_r_regs_reg[7][26]/CK
+-     DFFX1     rise   0.001   0.433   0.055  -      (795.340,168.820)    20.700   -       
+-------------------------------------------------------------------------------------------------
+
+Timing for timing corner delay_corner_min:hold.late, max clock_path:
+====================================================================
+
+PathID    : 8
+Path type : skew group VCLK/constraint_func (path 1 of 1)
+Start     : i_clk
+End       : u_stage_if/r_fifo_data_reg[1][28]/CK
+Delay     : 0.559
+
+-------------------------------------------------------------------------------------------------
+Name  Lib cell  Event  Incr   Arrival  Slew   Cap    Location            Distance  Fanout  Status
+                       (ns)   (ns)     (ns)   (pF)                       (um)              
+-- Clockpath trace ------------------------------------------------------------------------------
+i_clk
+-     -         rise   -       0.000   0.003  0.214  (1050.180,456.900)  -            5    
+CTS_ccl_a_buf_00123/A
+-     BUFX16    rise   0.001   0.001   0.004  -      (982.560,437.920)    86.600   -       
+CTS_ccl_a_buf_00123/Y
+-     BUFX16    rise   0.098   0.099   0.064  0.140  (981.180,438.840)     2.300      9    
+CTS_ccl_a_buf_00122/A
+-     BUFX8     rise   0.004   0.104   0.064  -      (747.040,557.060)   352.360   -       
+CTS_ccl_a_buf_00122/Y
+-     BUFX8     rise   0.113   0.217   0.074  0.093  (745.660,558.900)     3.220      2    
+CTS_ccl_a_buf_00118/A
+-     BUFX16    rise   0.004   0.221   0.074  -      (376.740,562.120)   372.140   -       
+CTS_ccl_a_buf_00118/Y
+-     BUFX16    rise   0.117   0.338   0.065  0.140  (375.360,563.040)     2.300      3    
+CTS_ccl_a_buf_00110/A
+-     BUFX8     rise   0.006   0.344   0.066  -      (90.160,639.860)    362.020   -       
+CTS_ccl_a_buf_00110/Y
+-     BUFX8     rise   0.101   0.445   0.053  0.062  (91.540,641.700)      3.220      5    
+CTS_ccl_a_buf_00002/A
+-     BUFX8     rise   0.001   0.446   0.053  -      (102.580,639.860)    12.880   -       
+CTS_ccl_a_buf_00002/Y
+-     BUFX8     rise   0.111   0.557   0.074  0.094  (103.960,641.700)     3.220     19    
+u_stage_if/r_fifo_data_reg[1][28]/CK
+-     DFFRX1    rise   0.002   0.559   0.074  -      (231.840,616.400)   153.180   -       
+-------------------------------------------------------------------------------------------------
+
+

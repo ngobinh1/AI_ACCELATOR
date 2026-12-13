@@ -1,0 +1,1035 @@
+
+Cadence Innovus(TM) Implementation System.
+Copyright 2024 Cadence Design Systems, Inc. All rights reserved worldwide.
+
+Version:	v23.10-p003_1, built Thu Feb 1 13:54:57 PST 2024
+Options:	-stylus -files /home/icdlab05/Desktop/riscv_project/signoff_power/run_power_analysis.tcl -log /home/icdlab05/Desktop/riscv_project/signoff_power/logs/innovus_power_20261213_002731.log 
+Date:		Sun Dec 13 00:27:37 2026
+Host:		icdlab (x86_64 w/Linux 3.10.0-1160.el7.x86_64) (8cores*64cpus*Intel(R) Xeon(R) CPU E5-2698 v3 @ 2.30GHz 40960KB)
+OS:		CentOS Linux 7 (Core)
+
+License:
+		[00:27:37.421273] Configured Lic search path (23.02-s003): /eda/license/cds.license.dat
+
+		invs	Innovus Implementation System	23.1	checkout succeeded
+		8 CPU jobs allowed with the current license(s). Use set_multi_cpu_usage to set your required CPU count.
+
+
+Create and set the environment variable TMPDIR to /home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc.
+
+Change the soft stacksize limit to 0.2%RAM (257 mbytes). Set global soft_stack_size_limit to change the value.
+
+**INFO:  MMMC transition support version v31-84 
+
+#@ Processing -files option
+@innovus 1> source /home/icdlab05/Desktop/riscv_project/signoff_power/run_power_analysis.tcl
+#@ Begin verbose source (pre): source /home/icdlab05/Desktop/riscv_project/signoff_power/run_power_analysis.tcl
+@file 1: # ==============================================================================
+@file 2: # Vector-Based Power Analysis using GLS VCD Switching Activity (Innovus Stylus)
+@file 3: # Loads closed checkpoints/postRoute DB and computes dynamic + leakage power.
+@file 4: # ==============================================================================
+@file 5:
+@file 6: set PWR_DIR      [file dirname [file normalize [info script]]]
+@file 7: set PROJECT_ROOT [file normalize "$PWR_DIR/.."]
+@file 8: set REPORTS_PWR  "$PWR_DIR/reports"
+@file 9: set VCD_FILE     "$PWR_DIR/activity/ai_100MHz.vcd"
+@file 10:
+@file 11: file mkdir $REPORTS_PWR
+@file 12:
+@file 13: source "$PROJECT_ROOT/backend_flow/common/project_config.tcl"
+#@ Begin verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/project_config.tcl (pre)
+@file 1: # ==============================================================================
+@file 2: # Central Project Configuration: RISC-V 32-bit Core with Sky130 SRAM
+@file 3: # ==============================================================================
+@file 4: # All paths are specified relative to PROJECT_ROOT or backend_flow workdir.
+@file 5: # ==============================================================================
+@file 6:
+@file 7: # 1. Project Identification
+@file 8: set DESIGN_NAME         "riscv_core_top"
+@file 9: set CLOCK_PORT          "i_clk"
+@file 10: set RESET_PORT          "i_rst_n"
+@file 11:
+@file 12: # Clock Target: Baseline 100 MHz (10.0 ns), verified from simulation testbenches
+@file 13: set CLOCK_PERIOD        10.0
+@file 14: set CLOCK_UNCERTAINTY   0.20
+@file 15: set CLOCK_TRANSITION    0.10
+@file 16:
+@file 17: # 2. Directory Hierarchy (auto-detect root without polluting SCRIPT_DIR)
+@file 18: if {![info exists PROJECT_ROOT]} {...}
+@file 23:
+@file 24: set RTL_DIR             "$PROJECT_ROOT/rtl"
+@file 25: set LEF_DIR             "$PROJECT_ROOT/lef"
+@file 26: set LIB_DIR             "$PROJECT_ROOT/lib"
+@file 27: set QRC_DIR             "$PROJECT_ROOT/qrc"
+@file 28: set SRAM_DIR            "$PROJECT_ROOT/sram/sky130_sram_2kbyte_1rw1r_32x512_8"
+@file 29: set FLOW_DIR            "$PROJECT_ROOT/backend_flow"
+@file 30: set SDC_DIR             "$FLOW_DIR/constraints"
+@file 31: set GENUS_DIR           "$FLOW_DIR/genus"
+@file 32: set INNOVUS_DIR         "$FLOW_DIR/innovus"
+@file 33: set OUTPUTS_DIR         "$FLOW_DIR/outputs"
+@file 34: set REPORTS_DIR         "$FLOW_DIR/reports"
+@file 35: set LOGS_DIR            "$FLOW_DIR/logs"
+@file 36:
+@file 37: # 3. Technology & Standard Cell Libraries (SkyWater 130nm 9-Track)
+@file 38: # Liberty timing models
+@file 39: set LIB_SLOW_SS         "$LIB_DIR/sky130_ss_1.62_125_nldm.lib"
+@file 40: set LIB_TYPICAL_TT      "$LIB_DIR/sky130_tt_1.8_25_nldm.lib"
+@file 41: set LIB_FAST_FF         "$LIB_DIR/sky130_ff_1.98_0_nldm.lib"
+@file 42:
+@file 43: # SRAM Macro Liberty (OpenRAM characterized at TT 1.8V 25C)
+@file 44: set LIB_SRAM_TT         "$LIB_DIR/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib"
+@file 45:
+@file 46: # Synthesis Target & Link Libraries
+@file 47: set SYNTH_TARGET_LIBS   [list $LIB_SLOW_SS $LIB_SRAM_TT]
+@file 48:
+@file 49: # 4. Physical Layout LEF Files (STRICT ORDER: .tlef FIRST, then stdcell, phy, macro)
+@file 50: set TECH_LEF            "$LEF_DIR/sky130_scl_9T.tlef"
+@file 51: set STDCELL_LEF         "$LEF_DIR/sky130_scl_9T.lef"
+@file 52: set PHYCELL_LEF         "$LEF_DIR/sky130_scl_9T_phyCells.lef"
+@file 53: set SRAM_LEF            "$LEF_DIR/sky130_sram_2kbyte_1rw1r_32x512_8.lef"
+@file 54:
+@file 55: set ALL_LEF_FILES       [list $TECH_LEF $STDCELL_LEF $PHYCELL_LEF $SRAM_LEF]
+@file 56:
+@file 57: # 5. Parasitic Extraction Technology
+@file 58: set QRC_TECH_FILE       "$QRC_DIR/qrcTechFile_RCgen"
+@file 59:
+@file 60: # 6. Power & Ground Definitions
+@file 61: set POWER_NET           "VDD"
+@file 62: set GROUND_NET          "VSS"
+@file 63: # SRAM Macro uses OpenRAM native power pin names
+@file 64: set SRAM_POWER_PIN      "vccd1"
+@file 65: set SRAM_GROUND_PIN     "vssd1"
+@file 66:
+@file 67: # 7. Preferred Routing Layers & Directions (from sky130_scl_9T.tlef)
+@file 68: # met1: Horizontal (0.46 um pitch)
+@file 69: # met2: Vertical   (0.46 um pitch)
+@file 70: # met3: Horizontal (0.69 um pitch)
+@file 71: # met4: Vertical   (0.69 um pitch)
+@file 72: # met5: Horizontal (3.22 um pitch)
+@file 73: set PIN_LAYER_HORIZ     "met3"
+@file 74: set PIN_LAYER_VERT      "met4"
+@file 75: set POWER_RING_HORIZ    "met5"
+@file 76: set POWER_RING_VERT     "met4"
+@file 77: set POWER_STRIPE_VERT   "met4"
+@file 78: set POWER_STRIPE_HORIZ  "met5"
+@file 79:
+@file 80: # 8. Physical Cells Lists (sky130_scl_9T)
+@file 81: # Exclude X1/X2/X4 weak clock buffers so CCOpt meets <=0.140ns clock slew targets without IMPCCOPT-2441 relax
+@file 82: set CTS_BUFFER_CELLS    [list CLKBUFX8 BUFX8 BUFX16]
+@file 83: set CTS_INVERTER_CELLS  [list CLKINVX4 CLKINVX8 INVX4 INVX8 INVX16]
+@file 84: set FILLER_CELLS        [list FILL64 FILL32 FILL16 FILL8 FILL4 FILL2 FILL1]
+@file 85: set DECAP_CELLS         [list FILL_DECAP16 FILL_DECAP8]
+@file 86: set TIE_HI_CELL         "TIEHI"
+@file 87: set TIE_LO_CELL         "TIELO"
+@file 88: set ANTENNA_CELL        "ANTENNA"
+@file 89:
+@file 90: # 9. Floorplan Targets (accounting for 683.1 x 416.54 um SRAM macro)
+@file 91: # Die width: 1050 um, height: 830 um (-13.6% die area vs 1160x870). Core: 990 x 770 um (~53-54% stdcell density with ICG).
+@file 92: # Shifts SRAM to (80, 130) alongside 30 um margins (-20,-20) to preserve identical met4 (X=60/780) & met5 (Y=540) PG stripe clearances, full 233.5 um top channel, and 236.9 um right channel.
+@file 93: set DIE_BOX             [list 0 0 1050 830]
+@file 94: set CORE_MARGINS        [list 30 30 30 30] ;
+@file 94: # Left Bottom Right Top margins in um (10 um PG ring centered -> 10 um each side)
+@file 95: set SRAM_ORIGIN         [list 80.0 130.0]
+@file 96: set SRAM_ORIENT         "R0"
+@file 97:
+@file 98: puts "\[INFO\] Project configuration loaded successfully for $DESIGN_NAME."
+[INFO] Project configuration loaded successfully for riscv_core_top.
+#@ End verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/project_config.tcl
+@file 14: source "$PROJECT_ROOT/backend_flow/common/environment_config.tcl"
+#@ Begin verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/environment_config.tcl (pre)
+@file 1: # ==============================================================================
+@file 2: # Environment Configuration: Server, Threading, and Effort Controls
+@file 3: # ==============================================================================
+@file 4:
+@file 5: # Number of CPU threads to utilize (respect server license limits)
+@file 6: set NUM_CPUS 4
+@file 7:
+@file 8: # UI Mode & Cadence Tool Defaults
+@file 9: set GENUS_EFFORT_GENERIC  "medium"
+@file 10: set GENUS_EFFORT_MAP      "high"
+@file 11: set GENUS_EFFORT_OPT      "high"
+@file 12:
+@file 13: # Innovus Design Process Node (avoids IMPEXT-3530 threshold warnings)
+@file 14: set PROCESS_NODE_NM       130
+@file 15:
+@file 16: # Configure Multi-CPU usage across Genus and Innovus
+@file 17: if {[info commands syn_generic] ne ""} {...}
+@file 21: if {[info commands set_multi_cpu_usage] ne ""} {
+@file 22: # Supported by both Genus and Innovus
+@file 23: catch {set_multi_cpu_usage -local_cpu $NUM_CPUS}
+@file 24: }
+@file 25:
+@file 26: puts "\[INFO\] Environment configuration initialized (CPUs: $NUM_CPUS, Node: ${PROCESS_NODE_NM}nm)."
+[INFO] Environment configuration initialized (CPUs: 4, Node: 130nm).
+#@ End verbose source /home/icdlab05/Desktop/riscv_project/backend_flow/common/environment_config.tcl
+@file 15:
+#% Begin load design ... (date=12/13 00:28:10, mem=1495.3M)
+**WARN: (IMPDBTCL-321):	The attribute 'timing_aocv_enable_gba_combine_launch_capture' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_aocv_enable_gba_combine_launch_capture' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_aocv_enable_gba_combine_launch_capture' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_backward_compatible_latch_thru_mt_mode' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_backward_compatible_latch_thru_mt_mode' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_backward_compatible_latch_thru_mt_mode' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+AAE_INFO: switching set_db delaycal_enable_si from false to true ...
+AAE_INFO: The setting is changed from false to true in set_db delaycal_enable_si
+##  Process: 130           (User Set)               
+##     Node: (not set)                           
+
+##  Check design process and node:  
+##  Design tech node is not set.
+
+Applying the recommended capacitance filtering threshold values for 130nm process node: total_c_th=0, relative_c_th=1 and coupling_c_th=0.4.
+	These values will be used by all post-route extraction engines, including TQuantus, IQuantus and Quantus QRC extraction.
+	Capacitance filtering mode(extract_rc_cap_filter_mode option of the set_db) is 'relative_and_coupling' for all engines.
+	The accuracy mode for post_route extract_rc_effort_level low extraction will be set to 'standard'.
+	Default value for EffortLevel(extract_rc_effort_level option of the set_db) in post_route extraction mode is 'low'.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_separate_device_slew_effect_sensitivities' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_aocv_enable_gba_combine_launch_capture' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_aocv_enable_gba_combine_launch_capture' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_aocv_enable_gba_combine_launch_capture' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_backward_compatible_latch_thru_mt_mode' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_backward_compatible_latch_thru_mt_mode' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+**WARN: (IMPDBTCL-321):	The attribute 'timing_enable_backward_compatible_latch_thru_mt_mode' still works but will be obsolete in a future major release. You should remove it from your script before the next major release to avoid errors.
+Loading design 'riscv_core_top' saved by 'Innovus' '23.10-p003_1' on 'Sun Dec 13 00:25:40 2026'.
+Starting library reading in 'Multi-threaded flow' (with '4' threads)
+Reading lib_slow_ss timing library /home/icdlab05/Desktop/riscv_project/lib/sky130_ss_1.62_125_nldm.lib.
+Read 112 cells in library sky130_ss_1.62_125.
+Reading lib_slow_ss timing library /home/icdlab05/Desktop/riscv_project/lib/sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C.lib.
+Read 1 cells in library sky130_sram_2kbyte_1rw1r_32x512_8_TT_1p8V_25C_lib.
+Library reading multithread flow ended.
+Starting library reading in 'Multi-threaded flow' (with '4' threads)
+Reading lib_fast_ff timing library /home/icdlab05/Desktop/riscv_project/lib/sky130_ff_1.98_0_nldm.lib.
+Read 112 cells in library sky130_ff_1.98_0.
+Library reading multithread flow ended.
+tc_min tc_max
+rc_corner_nominal
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/lef/sky130_scl_9T.tlef ...
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/lef/sky130_scl_9T.lef ...
+Set DBUPerIGU to M2 pitch 460.
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/lef/sky130_scl_9T_phyCells.lef ...
+
+Loading LEF file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/lef/sky130_sram_2kbyte_1rw1r_32x512_8.lef ...
+**WARN: (IMPLF-200):	Pin 'din0[0]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[1]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[2]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[3]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[4]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[5]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[6]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[7]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[8]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[9]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[10]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[11]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[12]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[13]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[14]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[15]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[16]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[17]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[18]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (IMPLF-200):	Pin 'din0[19]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNAGATEAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-200' for more detail.
+**WARN: (EMS-27):	Message (IMPLF-200) has exceeded the current message display limit of 20.
+To increase the message display limit, refer to the product command reference manual.
+**WARN: (IMPLF-201):	Pin 'dout0[0]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[1]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[2]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[3]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[4]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[5]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[6]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[7]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[8]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[9]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[10]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[11]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[12]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[13]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[14]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[15]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[16]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[17]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[18]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (IMPLF-201):	Pin 'dout0[19]' in macro 'sky130_sram_2kbyte_1rw1r_32x512_8' has no ANTENNADIFFAREA value defined. The library data is incomplete and some process antenna rules will not be checked correctly.
+Type 'man IMPLF-201' for more detail.
+**WARN: (EMS-27):	Message (IMPLF-201) has exceeded the current message display limit of 20.
+To increase the message display limit, refer to the product command reference manual.
+
+##  Check design process and node:  
+##  Design tech node is not set.
+
+Loading view definition file from /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/viewDefinition.tcl
+% Begin Load netlist data ... (date=12/13 00:28:13, mem=1520.7M)
+*** Begin netlist parsing (mem=1832.5M) ***
+Created 113 new cells from 3 timing libraries.
+Reading netlist ...
+Backslashed names will retain backslash and a trailing blank character.
+Reading verilogBinary netlist '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/vbin/riscv_core_top.v.bin'
+Reading binary database version 2 in multi-threaded mode
+
+*** Memory Usage v#2 (Current mem = 1857.523M, initial mem = 836.676M) ***
+*** End netlist parsing (cpu=0:00:00.1, real=0:00:00.0, mem=1857.5M) ***
+% End Load netlist data ... (date=12/13 00:28:13, total cpu=0:00:00.1, real=0:00:00.0, peak res=1530.6M, current mem=1530.6M)
+Set top cell to riscv_core_top.
+Hooked 225 DB cells to tlib cells.
+Starting recursive module instantiation check.
+No recursion found.
+Building hierarchical netlist for Cell riscv_core_top ...
+***** UseNewTieNetMode *****.
+*** Netlist is unique.
+** info: there are 301 modules.
+** info: there are 16392 stdCell insts.
+** info: there are 0 insts with no signal pins.
+** info: there are 1 macros.
+** info: there are 16375 multi-height stdCell insts (82 stdCells)
+
+*** Memory Usage v#2 (Current mem = 1875.938M, initial mem = 836.676M) ***
+*info: set bottom ioPad orient R0
+**WARN: (IMPFP-3961):	The techSite 'CornerSite' has no related standard cells in the LEF/OA library. The calculations for this site type cannot be made unless standard cell models of this type exist in the LEF/OA library. Ignore this warning if the SITE is not used by the library. Alternatively, remove the SITE definition for the LEF/OA library to avoid this message.
+Type 'man IMPFP-3961' for more detail.
+**WARN: (IMPFP-3961):	The techSite 'IOSite' has no related standard cells in the LEF/OA library. The calculations for this site type cannot be made unless standard cell models of this type exist in the LEF/OA library. Ignore this warning if the SITE is not used by the library. Alternatively, remove the SITE definition for the LEF/OA library to avoid this message.
+Type 'man IMPFP-3961' for more detail.
+Start create_tracks
+Generated pitch 3.66 in met5 is different from 3.22 defined in technology file in preferred direction.
+Generated pitch 0.615 in met4 is different from 0.69 defined in technology file in preferred direction.
+Generated pitch 0.61 in met3 is different from 0.69 defined in technology file in preferred direction.
+Loading preference file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/gui.pref.tcl ...
+##  Process: 130           (User Set)               
+##     Node: (not set)                           
+
+##  Check design process and node:  
+##  Design tech node is not set.
+
+Applying the recommended capacitance filtering threshold values for 130nm process node: total_c_th=0, relative_c_th=1 and coupling_c_th=0.4.
+	These values will be used by all post-route extraction engines, including TQuantus, IQuantus and Quantus QRC extraction.
+	Capacitance filtering mode(extract_rc_cap_filter_mode option of the set_db) is 'relative_and_coupling' for all engines.
+	The accuracy mode for post_route extract_rc_effort_level low extraction will be set to 'standard'.
+	Default value for EffortLevel(extract_rc_effort_level option of the set_db) in post_route extraction mode is 'low'.
+Effort level <high> specified for sram_imem_pc path_group
+Slack adjustment of -0 applied on sram_imem_pc path_group
+Effort level <high> specified for sram_imem_fetch path_group
+Slack adjustment of -0 applied on sram_imem_fetch path_group
+Effort level <high> specified for sram_imem_addr path_group
+Slack adjustment of -0 applied on sram_imem_addr path_group
+Effort level <high> specified for reg2reg path_group
+Slack adjustment of -0 applied on reg2reg path_group
+Slack adjustment of -0 applied on reg2out path_group
+Effort level <high> specified for reg2cgate path_group
+Slack adjustment of -0 applied on reg2cgate path_group
+Effort level <high> specified for in2reg path_group
+Slack adjustment of -0 applied on in2reg path_group
+Slack adjustment of -0 applied on in2out path_group
+Effort level <high> specified for if_id_feedback path_group
+Slack adjustment of -0 applied on if_id_feedback path_group
+Effort level <high> specified for id_ex_crit path_group
+Slack adjustment of -0 applied on id_ex_crit path_group
+Effort level <high> specified for ex_res_crit path_group
+Slack adjustment of -0 applied on ex_res_crit path_group
+**WARN: (IMPTCM-77):	Option "-drouteStartIteration" for command setNanoRouteMode is obsolete and will be removed in a future release. The obsolete option still works in this release but to avoid this warning and to ensure compatibility with future releases, remove the obsolete option from your script.
+#WARNING (NRIF-95) Option set_db route_top_routing_layer has invalid value "0". Reset to max routing layer "5".
+Change floorplan default-technical-site to 'CoreSite'.
+*Info: initialize multi-corner CTS.
+Total number of combinational cells: 85
+Total number of sequential cells: 24
+Total number of tristate cells: 3
+Total number of level shifter cells: 0
+Total number of power gating cells: 0
+Total number of isolation cells: 0
+Total number of power switch cells: 0
+Total number of pulse generator cells: 0
+Total number of always on buffers: 0
+Total number of retention cells: 0
+Total number of physical cells: 0
+List of usable buffers: BUFX16 BUFX2 BUFX4 BUFX8 CLKBUFX2 CLKBUFX4 CLKBUFX8
+Total number of usable buffers: 7
+List of unusable buffers:
+Total number of unusable buffers: 0
+List of usable inverters: CLKINVX1 INVX1 CLKINVX2 CLKINVX4 CLKINVX8 INVX16 INVX2 INVX4 INVX8
+Total number of usable inverters: 9
+List of unusable inverters:
+Total number of unusable inverters: 0
+List of identified usable delay cells: DLY1X1 DLY1X4 DLY2X4 DLY4X4
+Total number of identified usable delay cells: 4
+List of identified unusable delay cells:
+Total number of identified unusable delay cells: 0
+**WARN: (IMPSYC-2):	Timing information is not defined for cell ANTENNA; Check the timing library (.lib) file and make sure the timing information exists for the cell and you can run the checkTimingLibrary command to verify if the timing library has complete information after the design is loaded.
+Type 'man IMPSYC-2' for more detail.
+Reading floorplan file - /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.fp.gz (mem = 2198.7M).
+% Begin Load floorplan data ... (date=12/13 00:28:17, mem=1887.3M)
+*info: reset 18856 existing net BottomPreferredLayer and AvoidDetour
+Deleting old partition specification.
+Set FPlanBox to (0 0 1050180 829840)
+**WARN: (IMPFP-3961):	The techSite 'CornerSite' has no related standard cells in the LEF/OA library. The calculations for this site type cannot be made unless standard cell models of this type exist in the LEF/OA library. Ignore this warning if the SITE is not used by the library. Alternatively, remove the SITE definition for the LEF/OA library to avoid this message.
+Type 'man IMPFP-3961' for more detail.
+**WARN: (IMPFP-3961):	The techSite 'IOSite' has no related standard cells in the LEF/OA library. The calculations for this site type cannot be made unless standard cell models of this type exist in the LEF/OA library. Ignore this warning if the SITE is not used by the library. Alternatively, remove the SITE definition for the LEF/OA library to avoid this message.
+Type 'man IMPFP-3961' for more detail.
+Start create_tracks
+Generated pitch 3.66 in met5 is different from 3.22 defined in technology file in preferred direction.
+Generated pitch 0.615 in met4 is different from 0.69 defined in technology file in preferred direction.
+Generated pitch 0.61 in met3 is different from 0.69 defined in technology file in preferred direction.
+There are 1574 members in group stage_if_sram_region.
+ ... processed partition successfully.
+Reading binary special route file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.fp.spr.gz (Created by Innovus v23.10-p003_1 on Sun Dec 13 00:25:38 2026, version: 1)
+Convert 0 swires and 0 svias from compressed groups
+193 swires and 177 svias were compressed
+193 swires and 113 svias were decompressed from small or sparse groups
+Ending "Read special route file" (total cpu=0:00:00.1, real=0:00:00.0, peak res=1888.6M, current mem=1888.6M)
+There are 187 nets with weight being set
+There are 187 nets with bottomPreferredRoutingLayer being set
+There are 403 nets with avoidDetour being set
+Extracting standard cell pins and blockage ...... 
+Pin and blockage extraction finished
+Delete all existing relative floorplan constraints.
+% End Load floorplan data ... (date=12/13 00:28:17, total cpu=0:00:00.2, real=0:00:00.0, peak res=1888.9M, current mem=1888.9M)
+Reading congestion map file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.route.congmap.gz ...
+% Begin Load SymbolTable ... (date=12/13 00:28:17, mem=1889.0M)
+Suppress "**WARN ..." messages.
+Un-suppress "**WARN ..." messages.
+% End Load SymbolTable ... (date=12/13 00:28:18, total cpu=0:00:00.2, real=0:00:00.0, peak res=1892.1M, current mem=1892.1M)
+Loading place ...
+% Begin Load placement data ... (date=12/13 00:28:18, mem=1892.1M)
+Reading placement file - /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.place.gz.
+** Reading stdCellPlacement_binary (Created by Innovus v23.10-p003_1 on Sun Dec 13 00:25:38 2026, version# 2) ...
+Read Views for adaptive view pruning ...
+Read 0 views from Binary DB for adaptive view pruning
+*** applyConnectGlobalNets disabled.
+*** Completed restorePlace (cpu=0:00:00.1 real=0:00:00.0 mem=2209.8M) ***
+Total net length = 8.769e+05 (4.744e+05 4.024e+05) (ext = 1.475e+04)
+% End Load placement data ... (date=12/13 00:28:18, total cpu=0:00:00.1, real=0:00:00.0, peak res=1896.9M, current mem=1895.3M)
+Reading PG file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.pg.gz, version#2, (Created by Innovus v23.10-p003_1 on       Sun Dec 13 00:25:38 2026)
+*** Completed restorePGFile (cpu=0:00:00.0 real=0:00:00.0 mem=2206.8M) ***
+% Begin Load routing data ... (date=12/13 00:28:18, mem=1895.4M)
+Reading routing file - /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.route.gz.
+Reading Innovus routing data (Created by Innovus v23.10-p003_1 on Sun Dec 13 00:25:38 2026 Format: 23.1) ...
+*** Total 18537 nets are successfully restored.
+*** Completed restoreRoute (cpu=0:00:00.3 real=0:00:00.0 mem=2230.8M) ***
+% End Load routing data ... (date=12/13 00:28:18, total cpu=0:00:00.4, real=0:00:00.0, peak res=1921.3M, current mem=1920.3M)
+TAT_INFO: ::restoreCongMap REAL = 1 : CPU = 0 : MEM = 0.
+Reading property file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.prop
+*** Completed restoreProperty (cpu=0:00:00.0 real=0:00:00.0 mem=2226.8M) ***
+Reading dirtyarea snapshot file /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.db.da.gz (Create by Innovus v23.10-p003_1 on Sun Dec 13 00:25:39 2026, version: 7).
+delay_corner_max delay_corner_min
+Change floorplan default-technical-site to 'CoreSite'.
+#WARNING (NRIF-95) Option set_db route_top_routing_layer has invalid value "0". Reset to max routing layer "5".
+Loading preRoute extraction data from directory '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/extraction/' ...
+Extraction setup Started for TopCell riscv_core_top 
+Initializing multi-corner RC extraction with 1 active RC Corners ...
+Captable file(s) not specified in multi-corner setup. PreRoute extraction will use technology file. For post_route extraction, default value for effort level would be 'medium' and effort level 'low' would not be allowed.
+Generating auto layer map file.
+Loading preRoute extracted patterns from file '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top.techData.gz' ...
+Completed (cpu: 0:00:00.3 real: 0:00:01.0)
+Set Shrink Factor to 1.00000
+Summary of Active RC-Corners : 
+ 
+ Analysis View: view_setup
+    RC-Corner Name        : rc_corner_nominal
+    RC-Corner Index       : 0
+    RC-Corner Temperature : 25 Celsius
+    RC-Corner Cap Table   : ''
+    RC-Corner PreRoute Res Factor         : 1
+    RC-Corner PreRoute Cap Factor         : 1
+    RC-Corner PostRoute Res Factor        : 1 {1 1 1}
+    RC-Corner PostRoute Cap Factor        : 1 {1 1 1}
+    RC-Corner PostRoute XCap Factor       : 1 {1 1 1}
+    RC-Corner PreRoute Clock Res Factor   : 1	[Derived from postRoute_res (effortLevel low)]
+    RC-Corner PreRoute Clock Cap Factor   : 1	[Derived from postRoute_cap (effortLevel low)]
+    RC-Corner PostRoute Clock Cap Factor  : 1 {1 1 1} 	[Derived from postRoute_cap (effortLevel medium)]
+    RC-Corner PostRoute Clock Res Factor  : 1 {1 1 1} 	[Derived from postRoute_res (effortLevel medium)]
+    RC-Corner PostRoute Clock coupling capacitance Factor : 1 {1 1 1} 	[Derived from postRoute_xcap (effortLevel medium)]
+    RC-Corner Technology file: '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/mmmc/rc_corner_nominal/qrcTechFile_RCgen'
+ 
+ Analysis View: view_hold
+    RC-Corner Name        : rc_corner_nominal
+    RC-Corner Index       : 0
+    RC-Corner Temperature : 25 Celsius
+    RC-Corner Cap Table   : ''
+    RC-Corner PreRoute Res Factor         : 1
+    RC-Corner PreRoute Cap Factor         : 1
+    RC-Corner PostRoute Res Factor        : 1 {1 1 1}
+    RC-Corner PostRoute Cap Factor        : 1 {1 1 1}
+    RC-Corner PostRoute XCap Factor       : 1 {1 1 1}
+    RC-Corner PreRoute Clock Res Factor   : 1	[Derived from postRoute_res (effortLevel low)]
+    RC-Corner PreRoute Clock Cap Factor   : 1	[Derived from postRoute_cap (effortLevel low)]
+    RC-Corner PostRoute Clock Cap Factor  : 1 {1 1 1} 	[Derived from postRoute_cap (effortLevel medium)]
+    RC-Corner PostRoute Clock Res Factor  : 1 {1 1 1} 	[Derived from postRoute_res (effortLevel medium)]
+    RC-Corner PostRoute Clock coupling capacitance Factor : 1 {1 1 1} 	[Derived from postRoute_xcap (effortLevel medium)]
+    RC-Corner Technology file: '/home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/mmmc/rc_corner_nominal/qrcTechFile_RCgen'
+Initializing multi-corner resistance tables ...
+Default value for post_route extraction mode's extract_rc_effort_level (extract_rc_effort_level option of set_db) changed to 'medium'.
+Start generating vias ..
+#Skip building auto via since it is not turned on.
+Extracting standard cell pins and blockage ...... 
+Pin and blockage extraction finished
+Via generation completed.
+% Begin Load power constraints ... (date=12/13 00:28:20, mem=1953.2M)
+source /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/riscv_core_top_power_constraints.tcl
+'set_default_switching_activity' finished successfully.
+% End Load power constraints ... (date=12/13 00:28:20, total cpu=0:00:00.1, real=0:00:00.0, peak res=1959.8M, current mem=1959.8M)
+delay_corner_max delay_corner_min
+% Begin load AAE data ... (date=12/13 00:28:20, mem=2005.9M)
+**WARN: (IMPESI-3505):	set_db delaycal_eng_enablePrePlacedFlow false (default=false) will be obsoleted along with its sgs2set equivalent.  This parameter will continue to be supported in the current release, but will be removed in the next major release of the software.
+AAE DB initialization (MEM=2347.75 CPU=0:00:00.0 REAL=0:00:00.0) 
+% End load AAE data ... (date=12/13 00:28:21, total cpu=0:00:00.6, real=0:00:01.0, peak res=2014.1M, current mem=2014.1M)
+Restoring CCOpt config...
+  Extracting original clock gating for VCLK...
+    clock_tree VCLK contains 1879 sinks and 62 clock gates.
+  Extracting original clock gating for VCLK done.
+  The skew group VCLK/constraint_func was created. It contains 1879 sinks and 1 sources.
+  The skew group VCLK/constraint_func was created. It contains 1879 sinks and 1 sources.
+Restoring CCOpt config done.
+Total number of combinational cells: 85
+Total number of sequential cells: 24
+Total number of tristate cells: 3
+Total number of level shifter cells: 0
+Total number of power gating cells: 0
+Total number of isolation cells: 0
+Total number of power switch cells: 0
+Total number of pulse generator cells: 0
+Total number of always on buffers: 0
+Total number of retention cells: 0
+Total number of physical cells: 0
+List of usable buffers: BUFX16 BUFX2 BUFX4 BUFX8 CLKBUFX2 CLKBUFX4 CLKBUFX8
+Total number of usable buffers: 7
+List of unusable buffers:
+Total number of unusable buffers: 0
+List of usable inverters: CLKINVX1 INVX1 CLKINVX2 CLKINVX4 CLKINVX8 INVX16 INVX2 INVX4 INVX8
+Total number of usable inverters: 9
+List of unusable inverters:
+Total number of unusable inverters: 0
+List of identified usable delay cells: DLY1X1 DLY1X4 DLY2X4 DLY4X4
+Total number of identified usable delay cells: 4
+List of identified unusable delay cells:
+Total number of identified unusable delay cells: 0
+**WARN: (IMPCTE-107):	The following globals have been obsoleted since version . They will be removed in the next release. 
+timing_aocv_enable_gba_combine_launch_capture
+timing_enable_backward_compatible_latch_thru_mt_mode
+timing_enable_separate_device_slew_effect_sensitivities
+#% End load design ... (date=12/13 00:28:21, total cpu=0:00:09.5, real=0:00:11.0, peak res=2038.6M, current mem=2018.3M)
+
+*** Summary of all messages that are not suppressed in this session:
+Severity  ID               Count  Summary                                  
+WARNING   IMPLF-200           60  Pin '%s' in macro '%s' has no ANTENNAGAT...
+WARNING   IMPLF-201           64  Pin '%s' in macro '%s' has no ANTENNADIF...
+WARNING   IMPFP-3961           4  The techSite '%s' has no related standar...
+WARNING   IMPDBTCL-321        13  The attribute '%s' still works but will ...
+WARNING   IMPSYC-2             1  Timing information is not defined for ce...
+WARNING   IMPESI-3505          1  set_db delaycal_eng_%s (default=%s) will...
+WARNING   NRIF-95              2  Option set_db route_top_routing_layer ha...
+WARNING   IMPCTE-107           1  The following globals have been obsolete...
+WARNING   IMPTCM-77            1  Option "%s" for command %s is obsolete a...
+*** Message Summary: 147 warning(s), 0 error(s)
+
+** WARN:  (VOLTUS_POWR-3212): The 'set_power_analysis_mode -leakage_power_view |-dynamic_power_view|-analysis_view' will be obsolete in 18.20 release. Use 'set_analysis_view -leakage <> | -dynamic <>' to set leakage and dynamic power views.
+
+Multithreaded Timing Analysis is initialized with 4 threads
+
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: riscv_core_top
+# Design Mode: 130nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: No SPEF/RCDB 
+# Signoff Settings: SI On 
+#################################################################################
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: riscv_core_top
+# Design Mode: 130nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: No SPEF/RCDB 
+# Signoff Settings: SI On 
+#################################################################################
+VCLK(100MHz) CK: assigning clock VCLK to net i_clk
+Parsing VCD file
+/home/icdlab05/Desktop/riscv_project/signoff_power/activity/ai_100MHz.vcd
+
+Starting Reading VCD variables
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT)
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 10%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 20%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 30%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 40%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 50%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 60%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 70%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 80%
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT): 90%
+
+Finished Reading VCD variables
+2026-Dec-13 00:28:23 (2026-Dec-12 17:28:23 GMT)
+   With this vcd command,  102926 value changes and 2.7e-07 second
+simulation time were counted for power consumption calculation.
+
+  Filename (activity)                    :
+/home/icdlab05/Desktop/riscv_project/signoff_power/activity/ai_100MHz.vcd
+  Names in file that matched to design   : 73969/92829
+  Annotation coverage for this file
+   (Unique nets matched/Total nets)       : 18535/18535 = 100%
+
+  18860 nets were found in the VCD file(s) but were not in
+  the design.  These nets are not reported because
+  'set_power_analysis_mode' -report_missing_nets' is set to false
+(default).
+
+  Total annotation coverage for all files of type VCD: 18535/18535 = 100%
+  Percent of VCD annotated nets with zero toggles: 1779/18535 = 9.59806%
+
+'read_activity_file' finished successfully.
+env CDS_WORKAREA is set to /home/icdlab05/Desktop/riscv_project
+
+Power Net Detected:
+        Voltage	    Name
+             0V	    VSS
+          1.62V	    VDD
+Using Power View: view_setup.
+AAE_INFO: opIsDesignInPostRouteState() is 1
+AAE_INFO: resetNetProps viewIdx 0 
+Starting SI iteration 1 using Infinite Timing Windows
+#################################################################################
+# Design Stage: PostRoute
+# Design Name: riscv_core_top
+# Design Mode: 130nm
+# Analysis Mode: MMMC OCV 
+# Parasitics Mode: No SPEF/RCDB 
+# Signoff Settings: SI On 
+#################################################################################
+#Extract in post route mode
+#Finish check_net_pin_list step Enter extract_rc_in_nr_cmd
+#Fast data preparation for tQuantus.
+#Start routing data preparation on Sun Dec 13 00:28:25 2026
+#
+#WARNING (NRDB-2040) Rule LEF_DEFAULT doesn't specify any vias that satisfy all of the area rules for layer met3 
+# met1         H   Track-Pitch = 0.4600    Line-2-Via Pitch = 0.3400
+# met2         V   Track-Pitch = 0.4600    Line-2-Via Pitch = 0.3400
+# met3         H   Track-Pitch = 0.6100    Line-2-Via Pitch = 0.6100
+# met4         V   Track-Pitch = 0.6150    Line-2-Via Pitch = 0.6150
+# met5         H   Track-Pitch = 3.6600    Line-2-Via Pitch = 3.2000
+#Regenerating Ggrids automatically.
+#Auto generating G-grids with size=15 tracks, using layer met3's pitch = 0.6150.
+#Using automatically generated G-grids.
+#Done routing data preparation.
+#cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2244.09 (MB), peak = 2327.25 (MB)
+#Start routing data preparation on Sun Dec 13 00:28:25 2026
+#
+#Bottom routing layer index=1(met1), bottom routing layer for shielding=1(met1), bottom shield layer=1(met1)
+#shield_bottom_stripe_layer=1(met1), shield_top_stripe_layer=5(met5)
+#pin_access_rlayer=2(met2)
+#shield_top_dpt_rlayer=-1 top_rlayer=5 top_trim_metal_rlayer=-1 rlayer_lowest=1 bottom_rlayer=1
+#enable_trim_layer_shield=F enable_dpt_layer_shield=F has_line_end_grid=F
+#enable_dpt_layer_shield=F
+#has_line_end_grid=F
+#Regenerating Ggrids automatically.
+#Auto generating G-grids with size=15 tracks, using layer met3's pitch = 0.6150.
+#Using automatically generated G-grids.
+#Done routing data preparation.
+#cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2252.94 (MB), peak = 2327.25 (MB)
+#
+#Start tQuantus RC extraction...
+#Start building rc corner(s)...
+#Number of RC Corner = 1
+#Corner rc_corner_nominal /home/icdlab05/Desktop/riscv_project/qrc/qrcTechFile_RCgen 25.000000 (real) 
+#(i=5, n=5 1000)
+#metal1 -> met1 (1)
+#metal2 -> met2 (2)
+#metal3 -> met3 (3)
+#metal4 -> met4 (4)
+#metal5 -> met5 (5)
+#SADV-On
+# Corner(s) : 
+#rc_corner_nominal [25.00]
+# Corner id: 0
+# Layout Scale: 1.000000
+# Has Metal Fill model: yes
+# Temperature was set
+# Temperature : 25.000000
+# Ref. Temp   : 25.000000
+#SADV-Off
+#
+#layer[5] tech width 1600 != ict width 800.0
+#
+#layer[5] tech spc 1600 != ict spc 800.0
+#total pattern=35 [5, 90]
+#Reading previously stored rc_model file ( /home/icdlab05/Desktop/riscv_project/backend_flow/outputs/innovus/checkpoints/postRoute/libs/misc/rc_model.bin ) ...
+#found CAPMODEL /home/icdlab05/Desktop/riscv_project/qrc/qrcTechFile_RCgen
+#found RESMODEL /home/icdlab05/Desktop/riscv_project/qrc/qrcTechFile_RCgen 25.000000 
+#CCE Version read = IQuantus/TQuantus 22.1.1-s215
+#number model r/c [1,1] [5,90] read
+#0 rcmodel(s) requires rebuild
+#Build RC corners: cpu time = 00:00:00, elapsed time = 00:00:01, memory = 2257.84 (MB), peak = 2327.25 (MB)
+#Finish check_net_pin_list step Enter extract
+#Start init net ripin tree building
+#Finish init net ripin tree building
+#Cpu time = 00:00:00
+#Elapsed time = 00:00:00
+#Increased memory = 0.91 (MB)
+#Total memory = 2258.77 (MB)
+#Peak memory = 2327.25 (MB)
+#Using multithreading with 4 threads.
+#begin processing metal fill model file
+#end processing metal fill model file
+#Length limit = 200 pitches
+#opt mode = 2
+#Finish check_net_pin_list step Fix net pin list
+#Start generate extraction boxes.
+#
+#Extract using 30 x 30 Hboxes
+#5x4 initial hboxes
+#Use area based hbox pruning.
+#0/0 hboxes pruned.
+#Complete generating extraction boxes.
+#Start step Extraction
+#Extract 12 hboxes with 4 threads on machine with  Xeon 2.30GHz 40960KB Cache 64CPU...
+#Process 0 special clock nets for rc extraction
+#Total 16891 nets were built. 962 nodes added to break long wires. 0 net(s) have incomplete routes.
+#Run Statistics for Extraction:
+#   Cpu time = 00:00:13, elapsed time = 00:00:05 .
+#   Increased memory =   275.35 (MB), total memory =  2534.60 (MB), peak memory =  2535.96 (MB)
+#Register nets and terms for rcdb /home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc/nr8482_NRIpNW.rcdb.d
+#Finish registering nets and terms for rcdb.
+#Simplify RC tree: cpu time = 00:00:00, elapsed time = 00:00:00, memory = 2342.62 (MB), peak = 2535.96 (MB)
+#RC Statistics: 85271 Res, 49879 Ground Cap, 31539 XCap (Edge to Edge)
+#RC V/H edge ratio: 0.34, Avg V/H Edge Length: 6326.42 (43070), Avg L-Edge Length: 15874.43 (32628)
+#Nets and terms are pre-registered for rcdb /home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc/nr8482_NRIpNW.rcdb.d.
+#Start writing RC data.
+#Finish writing RC data
+#Finish writing rcdb with 103294 nodes, 86403 edges, and 80342 xcaps
+#cpu time = 00:00:01, elapsed time = 00:00:00, memory = 2337.95 (MB), peak = 2535.96 (MB)
+Restoring parasitic data from file '/home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc/nr8482_NRIpNW.rcdb.d' ...
+Reading RCDB with compressed RC data.
+Reading RCDB with compressed RC data.
+Begin read_parasitics... (cpu: 0:00:00.0 real: 0:00:00.0 mem: 2840.203M)
+Following multi-corner parasitics specified:
+	/home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc/nr8482_NRIpNW.rcdb.d (rcdb)
+Reading RCDB with compressed RC data.
+		Cell riscv_core_top has rcdb /home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc/nr8482_NRIpNW.rcdb.d specified
+Cell riscv_core_top, hinst 
+Reading RCDB with compressed RC data.
+Done read_parasitics... (cpu: 0:00:00.6 real: 0:00:01.0 mem: 2840.203M)
+#
+#Restore RCDB.
+#
+#Complete tQuantus RC extraction.
+#Cpu time = 00:00:16
+#Elapsed time = 00:00:07
+#Increased memory = 86.17 (MB)
+#Total memory = 2339.11 (MB)
+#Peak memory = 2535.96 (MB)
+#
+#962 inserted nodes are removed
+#Restored 0 tie nets, 0 tie snets, 0 partial nets
+#Start Design Signature (0)
+#Finish Inst Signature in MT(16354125)
+#Finish Net Signature in MT(54452029)
+#Finish SNet Signature in MT (79324577)
+#Run time and memory report for RC extraction:
+#RC extraction running on  Xeon 2.30GHz 40960KB Cache 64CPU.
+#Run Statistics for snet signature:
+#   Cpu time = 00:00:00, elapsed time = 00:00:00 , scale factor =  2.30/4, scale score = 0.58.
+#    Increased memory =     0.00 (MB), total memory =  2263.28 (MB), peak memory =  2535.96 (MB)
+#Run Statistics for Net Final Signature:
+#   Cpu time = 00:00:00, elapsed time = 00:00:00 .
+#   Increased memory =     0.00 (MB), total memory =  2263.27 (MB), peak memory =  2535.96 (MB)
+#Run Statistics for Net launch:
+#   Cpu time = 00:00:00, elapsed time = 00:00:00 , scale factor =  3.94/4, scale score = 0.99.
+#    Increased memory =     0.02 (MB), total memory =  2263.27 (MB), peak memory =  2535.96 (MB)
+#Run Statistics for Net init_dbsNet_slist:
+#   Cpu time = 00:00:00, elapsed time = 00:00:00 .
+#   Increased memory =     0.00 (MB), total memory =  2263.11 (MB), peak memory =  2535.96 (MB)
+#Run Statistics for net signature:
+#   Cpu time = 00:00:00, elapsed time = 00:00:00 , scale factor =  3.61/4, scale score = 0.90.
+#    Increased memory =     0.17 (MB), total memory =  2263.27 (MB), peak memory =  2535.96 (MB)
+#Run Statistics for inst signature:
+#   Cpu time = 00:00:00, elapsed time = 00:00:00 , scale factor =  2.73/4, scale score = 0.68.
+#    Increased memory =    -3.11 (MB), total memory =  2263.11 (MB), peak memory =  2535.96 (MB)
+Start delay calculation (fullDC) (4 T). (MEM=2364.9)
+Reading RCDB with compressed RC data.
+AAE_INFO: 4 threads acquired from CTE.
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18856,  100.0 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2408.8 CPU=0:00:09.3 REAL=0:00:02.0)
+End delay calculation (fullDC). (MEM=2396.3 CPU=0:00:10.6 REAL=0:00:03.0)
+Save waveform /home/icdlab05/Desktop/riscv_project/innovus_temp_8482_icdlab_icdlab05_JJogCc/.AAE_Y1Tojq/.AAE_8482/waveform.data...
+Loading CTE timing window with TwFlowType 0...(CPU = 0:00:00.0, REAL = 0:00:00.0, MEM = 3066.4M)
+Add other clocks and setupCteToAAEClockMapping during iter 1
+Loading CTE timing window is completed (CPU = 0:00:00.3, REAL = 0:00:00.0, MEM = 3066.4M)
+Starting SI iteration 2
+Start delay calculation (fullDC) (4 T). (MEM=2443.84)
+Glitch Analysis: View view_setup -- Total Number of Nets Skipped = 517. 
+Glitch Analysis: View view_setup -- Total Number of Nets Analyzed = 18597. 
+Total number of fetched objects 18597
+AAE_INFO: Total number of nets for which stage creation was skipped for all views 0
+AAE_INFO-618: Total number of nets in the design is 18856,  8.6 percent of the nets selected for SI analysis
+End delay calculation. (MEM=2464.14 CPU=0:00:02.6 REAL=0:00:01.0)
+End delay calculation (fullDC). (MEM=2464.14 CPU=0:00:02.7 REAL=0:00:01.0)
+Load RC corner of view view_setup
+
+Begin Power Analysis
+
+             0V	    VSS
+          1.62V	    VDD
+
+Begin Processing Timing Library for Power Calculation
+
+Ended Processing Timing Library for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2470.70MB/5498.43MB/2470.71MB)
+
+
+
+Begin Processing Power Net/Grid for Power Calculation
+
+Ended Processing Power Net/Grid for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2470.72MB/5498.43MB/2470.73MB)
+
+Begin Processing Timing Window Data for Power Calculation
+
+VCLK(100MHz) CK: assigning clock VCLK to net i_clk
+Ended Processing Timing Window Data for Power Calculation: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2471.76MB/5498.43MB/2471.76MB)
+
+Begin Processing User Attributes
+
+Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2471.80MB/5498.43MB/2471.80MB)
+
+Begin Processing Signal Activity
+
+
+Starting Levelizing
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT)
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 10%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 20%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 30%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 40%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 50%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 60%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 70%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 80%
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT): 90%
+
+Finished Levelizing
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT)
+
+Starting Activity Propagation
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT)
+
+Finished Activity Propagation
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT)
+
+Activity annotation summary:
+        Primary Inputs : 38/38 = 100%
+          Flop outputs : 3816/3816 = 100%
+  Memory/Macro outputs : 64/64 = 100%
+      Tristate outputs : 0/0 = 0%
+            Total Nets : 18535/18535 = 100%
+
+Ended Processing Signal Activity: (cpu=0:00:01, real=0:00:00, mem(process/total/peak)=2472.95MB/5498.43MB/2472.95MB)
+
+Begin Power Computation
+
+      ----------------------------------------------------------
+      # of cell(s) missing both power/leakage table: 0
+      # of cell(s) missing power table: 0
+      # of cell(s) missing leakage table: 0
+      ----------------------------------------------------------
+
+
+
+Starting Calculating power
+2026-Dec-13 00:28:40 (2026-Dec-12 17:28:40 GMT)
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 10%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 20%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 30%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 40%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 50%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 60%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 70%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 80%
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT): 90%
+
+Finished Calculating power
+2026-Dec-13 00:28:41 (2026-Dec-12 17:28:41 GMT)
+      # of MSMV cell(s) missing power_level: 0
+Ended Power Computation: (cpu=0:00:02, real=0:00:00, mem(process/total/peak)=2478.61MB/5546.45MB/2478.61MB)
+
+Begin Processing User Attributes
+
+Begin Processing set_power
+Ended Processing set_power: (cpu=0:00:00, real=0:00:00,
+mem(process/total/peak)=2478.66MB/5546.45MB/2478.68MB)
+Ended Processing User Attributes: (cpu=0:00:00, real=0:00:00, mem(process/total/peak)=2478.68MB/5546.45MB/2478.68MB)
+
+Ended Power Analysis: (cpu=0:00:02, real=0:00:01, mem(process/total/peak)=2478.68MB/5546.45MB/2478.69MB)
+
+Begin Boundary Leakage Calculation
+Ended Boundary Leakage Calculation: (cpu=0:00:00, real=0:00:00,
+mem(process/total/peak)=2478.76MB/5546.45MB/2478.76MB)
+Begin Static Power Report Generation
+  86 instances have no static power
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_85 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_84 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_83 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_82 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_81 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_80 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_79 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_78 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_77 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_76 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_75 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_74 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_73 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_72 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_71 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_70 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_69 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_68 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_67 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (VOLTUS_POWR-2152): Instance DIODE_66 (ANTENNA) has no static power. This might be because either the duty cycle and activity of all the connected nets
+is 0 or the instance is connected to power off rails. If this is not the expected behaviour and static power is required, ensure that the instance is connected
+to power on rails and that the duty cycle and activity of at least one net is not 0.
+
+** WARN:  (EMS-27): Message (VOLTUS_POWR-2152) has exceeded the current message display limit of 20.
+To increase the message display limit, refer to the product command reference manual.
+
+*
+
+
+
+Total Power
+-----------------------------------------------------------------------------------------
+Total Internal Power:       12.70498334 	   55.7528%
+Total Switching Power:      10.03874156 	   44.0527%
+Total Leakage Power:         0.04432835 	    0.1945%
+Total Power:                22.78805325
+-----------------------------------------------------------------------------------------
+** INFO:  (VOLTUS_POWR-3465): There are 0 decaps and 86 fillers in the design
+
+Ended Static Power Report Generation: (cpu=0:00:00, real=0:00:00,
+mem(process/total/peak)=2483.55MB/5546.45MB/2483.59MB)
+
+
+Output file is /home/icdlab05/Desktop/riscv_project/signoff_power/reports/power_ai_100MHz_vcd.rpt
+[POWER PASS] Vector-based power report generated: /home/icdlab05/Desktop/riscv_project/signoff_power/reports/power_ai_100MHz_vcd.rpt
+@file 16: if {[catch {
+@file 17:     set POSTROUTE_DB "$OUTPUTS_DIR/innovus/checkpoints/postRoute"
+@file 18:     if {![file exists $POSTROUTE_DB]} {
+@file 19:         error "\[ERROR\] Post-route Innovus DB not found: $POSTROUTE_DB"
+@file 20:     }
+@file 21:     if {![file exists $VCD_FILE]} {
+@file 22:         error "\[ERROR\] VCD activity file not found: $VCD_FILE"
+@file 23:     }
+@file 24: 
+@file 25:     read_db $POSTROUTE_DB
+@file 26: 
+@file 27:     # Configure power analysis (Stylus Common UI) & annotate VCD switching activity
+@file 28:     catch {set_db power_method static}
+@file 29:     catch {set_db power_view view_setup}
+@file 30: 
+@file 31:     read_activity_file -reset
+@file 32:     read_activity_file -format VCD -scope tb_gls_power_ai/u_CPU $VCD_FILE
+@file 33: 
+@file 34:     report_power -out_file "$REPORTS_PWR/power_ai_100MHz_vcd.rpt"
+@file 35:     puts "\[POWER PASS\] Vector-based power report generated: $REPORTS_PWR/power_ai_100MHz_vcd.rpt"
+@file 36: } err]} {...}
+@file 40: exit 0
+
+*** Memory Usage v#2 (Current mem = 2968.277M, initial mem = 836.676M) ***
+*** Message Summary: 147 warning(s), 0 error(s)
+
+--- Ending "Innovus" (totcpu=0:01:49, real=0:01:04, mem=2968.3M) ---

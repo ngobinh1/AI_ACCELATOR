@@ -1,0 +1,104 @@
+{
+  "signal": [
+    {
+      "name": "i_clk",
+      "wave": "p............."
+    },
+    {
+      "name": "i_rst_n",
+      "wave": "01............"
+    },
+    {
+      "name": "w_rst_n_sync",
+      "wave": "0..1.........."
+    },
+    [
+      "SRAM & Pipeline",
+      {
+        "name": "o_imem_cen",
+        "wave": "1..0.........."
+      },
+      {
+        "name": "dout1 (negedge)",
+        "wave": "x..====..x=...",
+        "data": [
+          "I0",
+          "LW",
+          "ADD",
+          "I3",
+          "ISR"
+        ],
+        "phase": 0.5
+      },
+      {
+        "name": "IF/ID instr",
+        "wave": "x...====.x=...",
+        "data": [
+          "I0",
+          "LW",
+          "ADD",
+          "I3",
+          "ISR"
+        ]
+      },
+      {
+        "name": "ID/EX instr",
+        "wave": "x....===.=x.=.",
+        "data": [
+          "I0",
+          "LW",
+          "ADD",
+          "I3",
+          "ISR"
+        ]
+      },
+      {
+        "name": "EX/MEM instr",
+        "wave": "x.....====x...",
+        "data": [
+          "I0",
+          "LW",
+          "NOP",
+          "ADD"
+        ]
+      },
+      {
+        "name": "o_stall_load_use",
+        "wave": "0......10....."
+      }
+    ],
+    [
+      "Safe Trap Commit",
+      {
+        "name": "i_ext_irq_sync",
+        "wave": "0........10..."
+      },
+      {
+        "name": "o_trap_taken",
+        "wave": "0........10..."
+      },
+      {
+        "name": "o_wb_en (IRQ)",
+        "wave": "1............."
+      },
+      {
+        "name": "o_csr_pc_sel",
+        "wave": "0........10..."
+      },
+      {
+        "name": "mepc (PC+4)",
+        "wave": "x.........=...",
+        "data": [
+          "PC_next"
+        ]
+      }
+    ]
+  ],
+  "head": {
+    "text": "u_sync_rst_n, SRAM Half-Cycle Fetch, Load-Use Stall & Async IRQ Commit",
+    "tick": 0
+  },
+  "config": {
+    "hscale": 1
+  }
+}

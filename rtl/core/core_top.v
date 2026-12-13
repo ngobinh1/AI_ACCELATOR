@@ -115,6 +115,7 @@ module riscv_core_top (
     wire        w_wb_we;
     wire [4:0]  w_wb_rd_addr;
     wire [31:0] w_wb_data;
+    wire [31:0] w_fwd_data;
 
     // 6. MEMORY INTERFACE (SRAM PORT 0 & APB)
     wire [31:0] w_dmem_addr;
@@ -189,6 +190,17 @@ module riscv_core_top (
     wire [31:0] w_sram_din0   = w_id_sram_wdata;
 
     // =========================================================================
+    // 0. RESET SYNCHRONIZER (ASYNC-ASSERT, SYNC-DEASSERT 2-FF)
+    // =========================================================================
+    wire w_rst_n_sync;
+    sync_2ff #(.WIDTH(1), .RST_VAL(0)) u_sync_rst_n (
+        .i_clk   (i_clk),
+        .i_rst_n (i_rst_n),
+        .i_async (1'b1),
+        .o_sync  (w_rst_n_sync)
+    );
+
+    // =========================================================================
     // 1. INTERNAL SRAM MACRO (2KB DUAL-PORT 1RW1R)
     // =========================================================================
     sky130_sram_2kbyte_1rw1r_32x512_8 u_sram_2kb (
@@ -217,7 +229,7 @@ module riscv_core_top (
     // =========================================================================
     apb_bridge u_apb_bridge (
         .i_clk         (i_clk),
-        .i_rst_n       (i_rst_n),
+        .i_rst_n       (w_rst_n_sync),
         
         .i_bus_read    (w_ex_mem_mem_read & w_ex_is_device & w_hz_mem_en),
         .i_bus_wstrb   (w_ex_is_device ? w_dmem_we : 4'b0000),
@@ -244,7 +256,7 @@ module riscv_core_top (
     // =========================================================================
     stage_if u_stage_if (
         .i_clk                     (i_clk),
-        .i_rst_n                   (i_rst_n),
+        .i_rst_n                   (w_rst_n_sync),
         
         .i_stall                   (w_hz_stall_pc),
         .i_flush                   (1'b0),
@@ -272,7 +284,7 @@ module riscv_core_top (
     // =========================================================================
     pipe_reg_if_id u_pipe_reg_if_id (
         .i_clk                     (i_clk),
-        .i_rst_n                   (i_rst_n),
+        .i_rst_n                   (w_rst_n_sync),
         
         .i_stall                   (w_hz_stall_if_id),
         .i_flush                   (w_hz_flush_if_id),
@@ -318,7 +330,7 @@ module riscv_core_top (
     // =========================================================================
     stage_id_ex u_stage_id_ex (
         .i_clk                     (i_clk),
-        .i_rst_n                   (i_rst_n),
+        .i_rst_n                   (w_rst_n_sync),
         .i_stall                   (w_hz_stall_pc),
         .i_stall_load_use          (w_stall_load_use),
         .i_flush                   (w_hz_flush_id_ex),
@@ -332,8 +344,8 @@ module riscv_core_top (
         .i_forward_a               (w_fwd_a),
         .i_forward_b               (w_fwd_b),
         .i_forward_store           (w_fwd_store),
-        .i_fwd_ex_mem_data         (w_wb_data),
-        .i_fwd_mem_wb_data         (w_wb_data),
+        .i_fwd_ex_mem_data         (w_fwd_data),
+        .i_fwd_mem_wb_data         (w_fwd_data),
         
         .i_wb_we                   (w_wb_we),
         .i_wb_rd_addr              (w_wb_rd_addr),
@@ -383,7 +395,7 @@ module riscv_core_top (
     // =========================================================================
     pipe_reg_ex_mem u_pipe_reg_ex_mem (
         .i_clk           (i_clk),
-        .i_rst_n         (i_rst_n),
+        .i_rst_n         (w_rst_n_sync),
         
         .i_stall         (w_hz_stall_ex_mem),
         .i_flush         (w_hz_flush_ex_mem),
@@ -473,7 +485,8 @@ module riscv_core_top (
         
         .o_wb_we         (w_wb_we),
         .o_wb_rd_addr    (w_wb_rd_addr),
-        .o_wb_data       (w_wb_data)
+        .o_wb_data       (w_wb_data),
+        .o_fwd_data      (w_fwd_data)
     );
 
     // =========================================================================
@@ -481,7 +494,7 @@ module riscv_core_top (
     // =========================================================================
     hazard_unit u_hazard (
         .i_clk               (i_clk),
-        .i_rst_n             (i_rst_n),
+        .i_rst_n             (w_rst_n_sync),
         
         .i_branch_mispredict (w_id_ex_branch_mispredict),
         .i_jalr_en           (w_id_ex_jalr_en),
@@ -514,14 +527,14 @@ module riscv_core_top (
     // =========================================================================
     sync_2ff #(.WIDTH(1), .RST_VAL(0)) u_sync_ext_irq (
         .i_clk   (i_clk),
-        .i_rst_n (i_rst_n),
+        .i_rst_n (w_rst_n_sync),
         .i_async (i_ext_irq),
         .o_sync  (w_ext_irq_sync)
     );
 
     sync_2ff #(.WIDTH(1), .RST_VAL(0)) u_sync_timer_irq (
         .i_clk   (i_clk),
-        .i_rst_n (i_rst_n),
+        .i_rst_n (w_rst_n_sync),
         .i_async (i_timer_irq),
         .o_sync  (w_timer_irq_sync)
     );
@@ -531,7 +544,7 @@ module riscv_core_top (
     // =========================================================================
     CSR_Unit u_csr (
         .i_clk             (i_clk),
-        .i_rst_n           (i_rst_n),
+        .i_rst_n           (w_rst_n_sync),
         
         .i_ext_irq         (w_ext_irq_sync),
         .i_timer_irq       (w_timer_irq_sync),

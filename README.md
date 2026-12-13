@@ -17,22 +17,22 @@ Lõi vi xử lý RISC-V 32-bit hiệu năng cao với kiến trúc đường ố
   - **RV32M Extension:** 4 lệnh nhân phần cứng 32x32 (`MUL`, `MULH`, `MULHSU`, `MULHU`). Các lệnh chia/lấy dư (`DIV/REM`) được bẫy chính xác thành ngoại lệ Illegal Instruction (`mcause = 2`).
   - **RV32C Extension:** Bộ giải nén song song `rvc_decompressor` kết hợp hàng đợi đệm Prefetch FIFO 2-word, nạp và thực thi trực tiếp các lệnh nén 16-bit.
   - **Zicsr Privileged Extension:** Hệ thống thanh ghi Machine-Mode CSR đầy đủ (`mstatus`, `mie`, `mtvec`, `mscratch`, `mepc`, `mcause`, `mtval`, `mip`, `mvendorid`, `marchid`, `mimpid`, `mhartid`).
-  - **Custom Packed SIMD 4x INT8 (`smdot.i8`):** Thực hiện 4 phép nhân số nguyên 8-bit có dấu và cộng dồn cây nhị phân trong **1 chu kỳ clock duy nhất**, tăng tốc suy luận mạng nơ-ron sâu gấp **11.85 lần**.
+  - **Custom Packed SIMD 4x INT8 (`smdot.i8`):** Thực hiện 4 phép nhân số nguyên 8-bit có dấu và cộng dồn cây nhị phân trong **1 chu kỳ clock duy nhất**, đạt **24 chu kỳ** (**tăng tốc 13.33x** trên RTL hiện tại) và **23 chu kỳ** (**13.91x** trên GLS 100 MHz) cho benchmark 16 phần tử INT8.
 
 - **Đường ống 3 tầng tuyến tính (3-Stage Decoupled Pipeline):**
-  - **Tầng 1 (IF - Instruction Fetch):** Quản lý PC, Prefetch FIFO 2-word, giải mã lệnh nén RVC và thanh ghi địa chỉ chuyển hướng rẽ nhánh 2 chu kỳ (`r_redirect_target`).
-  - **Tầng 2 (ID/EX - Instruction Decode & Execute):** Giải mã lệnh, đọc tập thanh ghi bất đồng bộ (Async Read Register File), sinh số tức thời Imm Gen, tính toán ALU (bộ cộng chia sẻ 33-bit), bộ nhân tuần tự Radix-16 8 chu kỳ, khối SIMD MAC, bộ so sánh nhánh tức thời và phát hiện xung đột sớm.
-  - **Tầng 3 (MEM/WB - Memory Access & Write-Back):** Căn chỉnh dữ liệu đọc/ghi (Load/Store Align), sinh mặt nạ byte `be_gen`, giao tiếp SRAM Port 0, cầu nối bus AMBA 4 APB Master, khối CSR Unit và bộ chọn ghi trả Write-Back MUX (`w_wb_data`).
+  - **Tầng 1 (IF - Instruction Fetch):** Quản lý PC, Prefetch FIFO 2-word (tách block payload `r_fifo_data` khỏi `w_redirect`), giải mã lệnh nén RVC kết hợp nhánh **RVC Decompressor Bypass** + bộ cộng `fetch_next` song song cho Early JAL/BTFN, và thanh ghi chuyển hướng 2 chu kỳ (`r_redirect_target` chọn theo tín hiệu sớm `i_jalr_en`).
+  - **Tầng 2 (ID/EX - Instruction Decode & Execute):** Giải mã lệnh, đọc tập thanh ghi bất đồng bộ (Async Read Register File), sinh số tức thời Imm Gen, tính toán ALU (bộ cộng chia sẻ 33-bit), bộ nhân tuần tự Radix-16 8 chu kỳ (`S_DONE` chuyển vô điều kiện về `S_IDLE` tránh tái kích hoạt ảo), khối SIMD MAC, bộ so sánh nhánh tức thời và phát hiện xung đột sớm.
+  - **Tầng 3 (MEM/WB - Memory Access & Write-Back):** Căn chỉnh dữ liệu đọc/ghi (Load/Store Align), sinh mặt nạ byte `be_gen`, giao tiếp SRAM Port 0, cầu nối bus AMBA 4 APB Master, khối CSR Unit, bộ chọn ghi trả Write-Back MUX (`w_wb_data` về Register File) và bus chuyển tiếp nhanh `o_fwd_data` (`w_fwd_data`, loại `load_align`).
 
 - **Cơ chế Chuyển tiếp Dữ liệu & Quản lý Xung đột:**
-  - **Single-Stage Forwarding Unit:** Chuyển tiếp trực tiếp dữ liệu ghi trả hoàn chỉnh `w_wb_data` từ Tầng 3 về Tầng 2, giải quyết toàn diện kết quả ALU, dữ liệu Load, kết quả Nhân, dữ liệu CSR và địa chỉ JAL link `PC+4`.
-  - **Khóa an toàn bộ nhân (Multiplier Stall Gating):** Khóa kích hoạt bộ nhân khi gặp xung đột Load-to-Use stall, ngăn ngừa chốt sai toán hạng nạp.
+  - **Single-Stage Fast Forwarding (`w_fwd_data`):** Chuyển tiếp trực tiếp bus nhanh `o_fwd_data` (ALU/MUL/SIMD, CSR, JAL link `PC+4`) từ Tầng 3 về Tầng 2 mà không đi qua `load_align` (nhờ `o_stall_load_use` khóa Load-to-Use 1 chu kỳ để `w_wb_data` ghi trả sạch vào Register File).
+  - **Khóa an toàn bộ nhân (Multiplier Stall Gating):** Khóa kích hoạt bộ nhân khi gặp xung đột Load-to-Use stall, ngăn ngừa chốt sai toán hạng nạp; chuyển vô điều kiện `S_DONE -> S_IDLE`.
   - **Khử vòng lặp tổ hợp APB:** Điều khiển bus request độc lập với tín hiệu bẫy ngoại lệ (`o_mem_en = ~i_exc_req`), đạt **0 cảnh báo UNOPTFLAT** trên Verilator.
 
 - **Mô hình Bẫy Ngắt An Toàn (Safe Trap & Interrupt Commit Model):**
   - **Ngắt bất đồng bộ (Async IRQ):** Cho phép lệnh hiện tại tại Tầng 3 commit hoàn tất (`o_wb_en = 1`), lưu `mepc = PC+4`, và xóa các tầng trước. Ngắt chỉ được chấp nhận khi lệnh Tầng 3 hợp lệ (`i_valid = 1`), không bẫy ngắt trên bong bóng NOP.
   - **Ngoại lệ đồng bộ (Sync Exception):** Ngắt bỏ ghi trả Tầng 3 (`o_wb_en = 0`), lưu `mepc = PC` của lệnh gây lỗi.
-  - **Bộ đồng bộ hóa 2 tầng Flip-Flop (`sync_2ff`):** Đồng bộ hóa an toàn chống siêu ổn định cho `i_ext_irq` và `i_timer_irq`.
+  - **Bộ đồng bộ hóa 2 tầng Flip-Flop (`sync_2ff`):** Đồng bộ hóa an toàn chống siêu ổn định (`ASYNC_REG = "TRUE", keep = "true"`) cho ngắt ngoài (`i_ext_irq`, `i_timer_irq`) và giải phóng reset (`u_sync_rst_n` tạo `w_rst_n_sync`, async-assert / sync-deassert).
 
 - **Hệ thống Bộ nhớ & Bus Ngoại vi:**
   - **Internal SRAM (2KB):** Macro OpenRAM SkyWater 130nm Dual-Port 1RW1R (`sky130_sram_2kbyte_1rw1r_32x512_8`).
@@ -65,7 +65,7 @@ RISCV_IOT_AIACCELATOR/
 │   │   ├── forwarding_unit.v             # Khối chuyển tiếp dữ liệu Single-Stage
 │   │   ├── hazard_unit.v                 # Khối điều phối xung đột, Stall/Flush & Trap
 │   │   ├── csr.v                         # Khối Machine-Mode CSR & Trap Controller
-│   │   ├── sync_2ff.v                    # Bộ đồng bộ hóa ngắt ngoài 2 tầng Flip-Flop
+│   │   ├── sync_2ff.v                    # Bộ đồng bộ hóa 2 tầng Flip-Flop (Reset & IRQ)
 │   │   ├── rvc_decompressor.v            # Bộ giải mã lệnh nén 16-bit RV32C
 │   │   ├── be_gen.v                      # Khối sinh mặt nạ byte Byte-Enable Mask
 │   │   ├── st_align.v                    # Khối căn chỉnh dữ liệu ghi (Store Align)
@@ -83,7 +83,9 @@ RISCV_IOT_AIACCELATOR/
 │   ├── tb_ai_benchmark.v                 # Testbench đo lường hiệu năng AI Kernel
 │   ├── tb_phase5_datapath_p0.v           # Testbench nghiệm thu đóng kín 4 lỗi Datapath P0
 │   ├── tb_phase6_control_traps.v         # Testbench nghiệm thu bẫy ngắt & APB P0
-│   └── tb_isa_compliance.v               # Testbench kiểm chứng toàn bộ tập lệnh RV32I
+│   ├── tb_isa_compliance.v               # Testbench kiểm chứng toàn bộ tập lệnh RV32I
+│   ├── tb_gls_100MHz.v                   # Testbench GLS Bubble Sort 100 MHz
+│   └── tb_gls_ai_benchmark.v             # Testbench GLS AI Benchmark 100 MHz
 ├── firmware/                             # Phần mềm nhúng C / Assembly
 │   ├── Start.S                           # Khởi tạo Stack, Trap Vector và dọn BSS
 │   ├── bublesoft.c                       # Thuật toán sắp xếp nổi bọt (Bubble Sort)
@@ -91,10 +93,20 @@ RISCV_IOT_AIACCELATOR/
 │   ├── firmware.elf                      # Tệp thực thi nhị phân ELF
 │   ├── firmware.asm                      # Tệp mã máy dịch ngược (Disassembly)
 │   └── memfile.hex                       # Tệp mã máy Hex nạp vào SRAM mô phỏng
-├── config.json                           # Cấu hình Tape-out Physical OpenLane Sky130
-├── riscv_core_top.sdc                    # Ràng buộc thời gian SDC (12.0 ns target)
-├── Makefile                              # Tệp tự động hóa build & simulation suite
-├── SPEC.md                               # Đặc tả kiến trúc RTL hoàn chỉnh (V3.0)
+├── backend_flow/                         # Luồng tổng hợp & P&R Cadence Genus/Innovus (100 MHz)
+├── gls_regression/                       # Hồi quy Post-Route GLS Xcelium (4 TB x 2 corners)
+├── signoff_sta/                          # Signoff STA Cadence Tempus (OCV/SI/SRAM-derated)
+├── signoff_power/                        # Phân tích công suất VCD 100 MHz (Innovus)
+├── report_project/                       # Báo cáo Đồ án Tốt nghiệp & hồ sơ truy xuất QA
+├── PROJECT_CONTEXT/                      # Cơ sở tri thức ngữ cảnh dự án
+├── config.json                           # Cấu hình PnR OpenLane v2 Sky130 (`12.0 ns`)
+├── riscv_core_top.sdc                    # Ràng buộc thời gian OpenLane SDC (`12.0 ns`)
+├── Makefile                              # Tệp tự động hóa build, sim & Verilator lint
+├── PROJECT_PHASES_SUMMARY.md             # Tổng hợp tiến trình Phases 1–9 & đóng kín 100 MHz
+├── PHASE9_PLAN.md                        # Kế hoạch & đối chiếu RTL Phase 8 vs Phase 9
+├── run_full_flow.sh                      # Master script 6 bước RTL -> Genus -> Innovus -> Tempus -> GLS -> Power
+├── view_layout.sh                        # Script mở nhanh Innovus postRoute GUI
+├── SPEC.md                               # Đặc tả kiến trúc RTL hoàn chỉnh (V3.2.0)
 └── README.md                             # Tài liệu hướng dẫn sử dụng và báo cáo tổng quan
 ```
 
@@ -106,7 +118,9 @@ RISCV_IOT_AIACCELATOR/
 - **RISC-V GNU Toolchain:** `riscv64-unknown-elf-gcc`, `objcopy`, `objdump` (hỗ trợ `-march=rv32ic_zicsr`).
 - **Bộ mô phỏng HDL (Simulator):** Siemens QuestaSim / ModelSim (`vlog`, `vsim`, `vlib`, `vmap`).
 - **Bộ kiểm tra tĩnh mã nguồn (Linter):** Verilator (phiên bản >= 5.024).
-- **Bộ công cụ thiết kế vật lý ASIC:** OpenLane v2 (OpenROAD, Yosys, Magic, KLayout) cùng SkyWater 130nm PDK.
+- **Bộ công cụ thiết kế vật lý ASIC:**
+  - **Luồng A (Open-source):** OpenLane v2 (Yosys, OpenROAD, Magic, KLayout) cùng `sky130_fd_sc_hd` + OpenRAM 2KB SRAM.
+  - **Luồng B (Commercial 100 MHz):** Cadence Genus `23.10`, Innovus `23.10`, Tempus `23.10`, Xcelium `24.09` cùng `sky130_scl_9T` + OpenRAM 2KB SRAM + QRC techfile.
 
 ---
 
@@ -167,15 +181,15 @@ make clean-all    # Dọn dẹp toàn bộ (bao gồm firmware binaries)
 
 ## 📊 Kết Quả Mô Phỏng Thực Tế (Simulation Benchmark)
 
-Thuật toán sắp xếp nổi bọt mảng 10 phần tử `{42, 15, 77, 8, 23, 57, 86, 11, 43, 64}` đạt kết quả đo lường thực tế:
+Thuật toán sắp xếp nổi bọt mảng 10 phần tử `{42, 15, 77, 8, 23, 57, 86, 11, 43, 64}` đo trực tiếp trên bản RTL hiện tại (`make sim-all`, có bộ đồng bộ reset `u_sync_rst_n` làm trễ giải phóng reset `+2` chu kỳ so với mốc `470` chu kỳ trước đó):
 
 ```text
 ========================================
    BAT DAU MO PHONG BUBBLE SORT CORE    
 ========================================
 [TB] Phat hien my_array tai word index mem[44] (byte addr 0x0b0)
- -> Swap lan 1:  [15, 15, 77, 8, 23, 57, 86, 11, 43, 64]
- -> Swap lan 2:  [15, 42, 77, 8, 23, 57, 86, 11, 43, 64]
+ -> Swap lan 1: [15, 15, 77, 8, 23, 57, 86, 11, 43, 64]
+ -> Swap lan 2: [15, 42, 77, 8, 23, 57, 86, 11, 43, 64]
  ...
  -> Swap lan 44: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
  -> Ket qua cuoi cung: [8, 11, 15, 23, 42, 43, 57, 64, 77, 86]
@@ -187,17 +201,39 @@ Thuật toán sắp xếp nổi bọt mảng 10 phần tử `{42, 15, 77, 8, 23,
 ========================================
         PERFORMANCE REPORT              
 ========================================
- 1. Total Clock Cycles     : 470
+ 1. Total Clock Cycles     : 472
  2. Total Instructions     : 344
  3. Total Branch Taken     : 72
  4. Branch Mispredictions  : 38
 ----------------------------------------
- -> CPI (Cycles/Instr)     : 1.366
- -> IPC (Instr/Cycle)      : 0.732
+ -> CPI (Cycles/Instr)     : 1.372
+ -> IPC (Instr/Cycle)      : 0.729
 ========================================
 ```
+
+### Tổng Hợp Kết Quả Kiểm Chứng (`make lint`, `make sim-all` & Xcelium GLS 100 MHz — `2026-12-13`)
+
+- **Verilator Lint (`make lint`):** `Verilator 5.024`, `24` modules, **0 Errors, 0 Warnings** (`0.066 s`, không tắt `UNOPTFLAT`).
+- **QuestaSim RTL Regression (`make sim-all`):** **9/9 Testbenches PASS (218 test points = 216 directed assertions + 2 benchmarks, `9,505 ns`)**:
+  - `tb_bubble_sort`: `472` cycles, `CPI = 1.372` | `tb_ai_benchmark`: `24` cycles (`13.33x`, `Mem[0xA0] = 76`)
+  - `tb_phase2_math_ai`: `113/113` | `tb_phase3_hazards`: `16/16` | `tb_rvc_decompressor`: `31/31` | `tb_rvc_pipeline`: `6/6`
+  - `tb_phase5_datapath_p0`: `10/10` | `tb_phase6_control_traps`: `9/9` | `tb_isa_compliance`: `31/31`
+- **Cadence Xcelium `24.09-s013` Post-Route GLS 100 MHz (`gls_regression/`):** **8/8 Runs PASS** với SDF `-maxdelays` & `-mindelays` (`0` SDF annotation errors): `bubble` (`414` cycles), `ai` (`23` cycles), `rv32im` (`22/22`, `217` cycles), `system` (`8/8`, `135` cycles).
+
+### Tổng Hợp Triển Khai Vật Lý Song Song (SkyWater 130nm)
+
+| Chỉ tiêu | Luồng A: OpenLane v2 (`runs/phase8_pnr_signoff/`, Oct 2026) | Luồng B: Cadence Genus/Innovus/Tempus (`backend_flow/`, Phase 9 `2026-12-13`) |
+| :--- | :--- | :--- |
+| **Thư viện & Target** | `sky130_fd_sc_hd`, `12.0 ns` (`83.33 MHz`) | `sky130_scl_9T`, `10.0 ns` (`100 MHz`) |
+| **Instances / Die** | `11,485` Yosys cells (`29,508` insts post-route), Die `1.457 mm²` | `12,161` Genus cells (`62` RC ICG = `52.85%` FFs); `16,393` insts post-route (`38,116` w/ fillers), Die `0.8715 mm²` (`1050 × 830 µm`) |
+| **Timing Signoff** | `49.04 MHz` tại `nom_tt_025C_1v80` (Hold `+0.1032 ns`); multi-corner có `11` hold / `7,124` setup vio | Innovus `+0.069 ns` / `+0.121 ns`; Tempus Nominal **`+0.050 ns`** / **`+0.064 ns`** (`reg2reg +0.121 ns`, `FEP = 0`); SRAM +10% derated **`+0.040 ns`** (`FEP = 0`) |
+| **DRC & Power** | `0` Routing DRC, IR Drop `0.032%` VDD, `17.92 mW` (TT 1.80V), GDS `38 MB` | `0` DRC / Conn / Antenna / SI glitch / `max_fanout` FEP, **`22.79 mW`** (`18535/18535 = 100%` VCD log @ `1.62 V`), GDS `40.68 MB` (stdcells còn dùng LEF abstract) |
 
 ---
 
 ## 📖 Tài Liệu Kiến Trúc Tham Khảo (Documentation)
-Mọi chi tiết về cấu trúc phần cứng từng tầng, sơ đồ khối 22 sub-modules, bảng chân tín hiệu 8 cột, phương trình logic, giản đồ thời gian và ma trận truy xuất yêu cầu RTM vui lòng tham khảo tài liệu [SPEC.md](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/SPEC.md).
+- Kế hoạch & Đối chiếu RTL Phase 9: [PHASE9_PLAN.md](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/PHASE9_PLAN.md)
+- Đặc tả thiết kế RTL (V3.2.0): [SPEC.md](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/SPEC.md)
+- Tổng hợp tiến trình Phases 1–9: [PROJECT_PHASES_SUMMARY.md](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/PROJECT_PHASES_SUMMARY.md)
+- Báo cáo Đồ án Tốt nghiệp (snapshot `2026-12-04`): [REPORT_FINAL.md](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/report_project/REPORT/REPORT_FINAL.md)
+- Bộ ngữ cảnh điều hướng dự án: [00_START_HERE.md](file:///home/ngobinh/RISCV_IOT_AIACCELATOR/PROJECT_CONTEXT/00_START_HERE.md)

@@ -1,0 +1,119 @@
+<mxfile host="app.diagrams.net" modified="2026-12-04T11:30:00.000Z" agent="drawio" version="24.0.0">
+  <diagram id="top_arch" name="riscv_core_top Architecture">
+    <mxGraphModel dx="1450" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1330" pageHeight="760" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+
+        <!-- Outer Core Container -->
+        <mxCell id="core_box" value="riscv_core_top (3-Stage Decoupled Pipeline, RV32IMC_Zicsr + smdot.i8)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fontSize=14;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;spacingTop=6;" vertex="1" parent="1">
+          <mxGeometry x="150" y="30" width="960" height="690" as="geometry"/>
+        </mxCell>
+
+        <!-- External Inputs Left -->
+        <mxCell id="ext_clk" value="i_clk" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="70" width="90" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_rst" value="i_rst_n" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="130" width="90" height="36" as="geometry"/>
+        </mxCell>
+        <mxCell id="ext_irq" value="i_ext_irq&#xa;i_timer_irq" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="570" width="90" height="50" as="geometry"/>
+        </mxCell>
+
+        <!-- External APB Right -->
+        <mxCell id="ext_apb" value="AMBA 4 APB Master&#xa;o_apb_paddr[31:0]&#xa;o_apb_pwrite/psel&#xa;o_apb_penable&#xa;o_apb_pstrb[3:0]&#xa;o_apb_pwdata[31:0]&#xa;i_apb_prdata/ready/err" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="1135" y="465" width="165" height="130" as="geometry"/>
+        </mxCell>
+
+        <!-- Reset Sync -->
+        <mxCell id="sync_rst" value="u_sync_rst_n&#xa;(sync_2ff)&#xa;w_rst_n_sync" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="180" y="115" width="110" height="66" as="geometry"/>
+        </mxCell>
+
+        <!-- Stage 1 IF -->
+        <mxCell id="stage_if" value="Stage 1: stage_if&#xa;- PC &amp; r_fetch_addr&#xa;- 2-Word Prefetch FIFO&#xa;- rvc_decompressor (16b)&#xa;- Early JAL &amp; BTFN&#xa;- r_redirect_target (2-cyc)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="180" y="230" width="175" height="140" as="geometry"/>
+        </mxCell>
+
+        <!-- IF/ID Pipe Reg -->
+        <mxCell id="reg_if_id" value="pipe_reg_if_id&#xa;o_pc, o_pc+4&#xa;o_instr, o_valid&#xa;o_fwd_rs1/2" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="385" y="245" width="105" height="110" as="geometry"/>
+        </mxCell>
+
+        <!-- Stage 2 ID/EX -->
+        <mxCell id="stage_idex" value="Stage 2: stage_id_ex&#xa;- instruction_decoder &amp; imm_gen&#xa;- register_file (32x32, x0=0)&#xa;- Forwarding MUX (A, B, Store)&#xa;- alu (33-bit shared adder)&#xa;- booth_multiplier_32b (8-cyc)&#xa;- simd_mac_unit (smdot.i8, 1-cyc)&#xa;- branch_comparator&#xa;- o_mem_addr = w_alu_result" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="520" y="210" width="215" height="180" as="geometry"/>
+        </mxCell>
+
+        <!-- EX/MEM Pipe Reg -->
+        <mxCell id="reg_ex_mem" value="pipe_reg_ex_mem&#xa;o_ex_result&#xa;o_store_data&#xa;o_rs1_data/addr&#xa;o_csr_*, o_valid" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="765" y="240" width="115" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- Stage 3 MEM/WB -->
+        <mxCell id="stage_memwb" value="Stage 3: stage_mem_wb&#xa;- be_gen &amp; st_align&#xa;- load_align (LB/LH/LW)&#xa;- MMIO check (0x40xx)&#xa;- 4:1 WB MUX (w_wb_data)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="910" y="220" width="175" height="150" as="geometry"/>
+        </mxCell>
+
+        <!-- SRAM 2KB -->
+        <mxCell id="sram" value="u_sram_2kb (sky130_sram_2kbyte_1rw1r_32x512_8)&#xa;Port 1 (R): clk1, csb1, addr1[10:2] -> dout1&#xa;Port 0 (RW): clk0, csb0, web0, wmask0, addr0[10:2], din0 -> dout0" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fontStyle=1;fillColor=#f5f5f5;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="340" y="80" width="460" height="75" as="geometry"/>
+        </mxCell>
+
+        <!-- Forwarding Unit -->
+        <mxCell id="fwd_unit" value="forwarding_unit&#xa;o_forward_a/b/store&#xa;o_stall_load_use" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="545" y="425" width="165" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- Hazard Unit -->
+        <mxCell id="hz_unit" value="hazard_unit&#xa;- o_stall_pc/if_id/ex_mem&#xa;- o_flush_if_id/id_ex/ex_mem&#xa;- o_trap_taken&#xa;- o_mem_en = ~i_exc_req&#xa;- o_wb_en = ~w_mem_busy &amp; ~i_exc_req" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="250" y="435" width="235" height="120" as="geometry"/>
+        </mxCell>
+
+        <!-- IRQ Sync -->
+        <mxCell id="sync_irq" value="u_sync_ext_irq&#xa;u_sync_timer_irq&#xa;(sync_2ff)" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#f5f5f5;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="180" y="585" width="130" height="70" as="geometry"/>
+        </mxCell>
+
+        <!-- CSR Unit -->
+        <mxCell id="csr_unit" value="CSR_Unit (u_csr)&#xa;- mstatus, mie, mtvec, mscratch&#xa;- mepc, mcause, mtval, mip&#xa;- OOB (2KB) &amp; Bus Fault&#xa;- Safe Commit IRQ / Sync Exc" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;align=left;spacingLeft=8;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="545" y="555" width="210" height="115" as="geometry"/>
+        </mxCell>
+
+        <!-- APB Bridge -->
+        <mxCell id="apb_bridge" value="apb_bridge (u_apb_bridge)&#xa;FSM: S_IDLE -> S_SETUP -> S_ACCESS&#xa;Wait-state (PREADY) &amp; PSLVERR" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;fillColor=#ffffff;strokeColor=#000000;strokeWidth=1.5;" vertex="1" parent="1">
+          <mxGeometry x="850" y="495" width="235" height="85" as="geometry"/>
+        </mxCell>
+
+        <!-- Connections -->
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="ext_rst" target="sync_rst"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="ext_irq" target="sync_irq"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="stage_if" target="reg_if_id"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="reg_if_id" target="stage_idex"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="stage_idex" target="reg_ex_mem"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e6" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="reg_ex_mem" target="stage_memwb"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Stage 1 <-> SRAM Port 1 -->
+        <mxCell id="e7" value="Port 1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;startArrow=classic;fontSize=10;" edge="1" parent="1" source="stage_if" target="sram"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="267" y="195"/><mxPoint x="420" y="195"/></Array></mxGeometry></mxCell>
+        <!-- Stage 2 -> SRAM Port 0 -->
+        <mxCell id="e8" value="Port 0 Req (Stage 2)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;fontSize=10;" edge="1" parent="1" source="stage_idex" target="sram"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <!-- SRAM Port 0 -> Stage 3 -->
+        <mxCell id="e9" value="dout0" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;fontSize=10;" edge="1" parent="1" source="sram" target="stage_memwb"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="997" y="118"/></Array></mxGeometry></mxCell>
+
+        <!-- Forwarding & Writeback loop -->
+        <mxCell id="e10" value="w_wb_data" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;fontSize=10;" edge="1" parent="1" source="stage_memwb" target="stage_idex"><mxGeometry relative="1" as="geometry"><Array as="points"><mxPoint x="997" y="405"/><mxPoint x="627" y="405"/></Array></mxGeometry></mxCell>
+        <mxCell id="e11" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="fwd_unit" target="stage_idex"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e12" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="fwd_unit" target="hz_unit"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- IRQ -> CSR <-> Hazard -->
+        <mxCell id="e13" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;" edge="1" parent="1" source="sync_irq" target="csr_unit"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e14" value="exc/int/trap" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;startArrow=classic;fontSize=10;" edge="1" parent="1" source="hz_unit" target="csr_unit"><mxGeometry relative="1" as="geometry"/></mxCell>
+
+        <!-- Stage 3 <-> APB Bridge <-> External APB -->
+        <mxCell id="e15" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;startArrow=classic;" edge="1" parent="1" source="stage_memwb" target="apb_bridge"><mxGeometry relative="1" as="geometry"/></mxCell>
+        <mxCell id="e16" style="edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#000000;endArrow=classic;startArrow=classic;" edge="1" parent="1" source="apb_bridge" target="ext_apb"><mxGeometry relative="1" as="geometry"/></mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
